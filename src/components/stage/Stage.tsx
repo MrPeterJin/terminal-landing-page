@@ -8,6 +8,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import Terminal, { type TerminalHandle } from "../../terminal/Terminal";
+import { profile } from "../../data/profile";
 
 const Desk3D = lazy(() => import("./Desk3D"));
 
@@ -57,17 +58,35 @@ const Stage = () => {
   const terminal = useRef<TerminalHandle>(null);
   const [supported, setSupported] = useState(hasWebGL);
   const roomy = useMedia(wide);
+  const three = supported && roomy;
+  const [zoom, setZoom] = useState(false);
+
+  const toggleZoom = useCallback(() => setZoom(z => !z), []);
+
+  useEffect(() => {
+    if (!three) return setZoom(false);
+    const close = (e: KeyboardEvent) => e.key === "Escape" && setZoom(false);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [three]);
 
   const onReady = useCallback(() => terminal.current?.focus(), []);
   const onFail = useCallback(() => setSupported(false), []);
   const onKey = useCallback((key: string) => terminal.current?.press(key), []);
 
   return (
-    <main className="stage" aria-label="Interactive terminal">
-      {supported && roomy ? (
+    <main className={`stage ${three ? "is-3d" : "is-flat"}`}>
+      <header className={`opening${zoom ? " is-hidden" : ""}`}>
+        <h1>{profile.name}</h1>
+        <p>{profile.headline}</p>
+        {three && <p className="opening-hint">Click the monitor to zoom in</p>}
+      </header>
+      {three ? (
         <Suspense fallback={<div className="desk" />}>
           <Desk3D
             content={content}
+            zoom={zoom}
+            onToggleZoom={toggleZoom}
             onKey={onKey}
             onFail={onFail}
             onReady={onReady}

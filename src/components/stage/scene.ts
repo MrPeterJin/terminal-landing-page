@@ -15,6 +15,7 @@ const SH = SCREEN.height * PX;
 const SCREEN_Y = 4.6;
 
 export type Desk = {
+  setZoom: (zoom: boolean) => void;
   dispose: () => void;
 };
 
@@ -103,7 +104,8 @@ const canvasTexture = (
 export const createDesk = (
   host: HTMLElement,
   screen: HTMLElement,
-  onKey: (key: string) => void
+  onKey: (key: string) => void,
+  onToggleZoom: () => void
 ): Desk => {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -263,14 +265,17 @@ export const createDesk = (
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let width = 1;
   let height = 1;
+  let zoomed = false;
+  // where a press on the monitor began, to tell a click from a drag
+  let tap: { x: number; y: number } | null = null;
   const pointer = new THREE.Vector2();
   const drag = { yaw: 0, pitch: 0, active: false, x: 0, y: 0, moved: 0 };
   // start off-axis and ease in
   const view = {
     yaw: still ? 0 : -0.55,
     pitch: still ? 0.2 : 0.36,
-    dist: still ? 20.6 : 38,
-    y: 3.45,
+    dist: still ? 25.6 : 42,
+    y: 4.7,
   };
   let overScreen = false;
 
@@ -293,7 +298,7 @@ export const createDesk = (
 
   /* ---- input ---- */
   const ray = new THREE.Raycaster();
-  const hit = (e: PointerEvent) => {
+  const aim = (e: PointerEvent) => {
     const r = host.getBoundingClientRect();
     ray.setFromCamera(
       new THREE.Vector2(
@@ -302,16 +307,31 @@ export const createDesk = (
       ),
       camera
     );
+  };
+  const hit = (e: PointerEvent) => {
+    aim(e);
     const found = ray.intersectObjects(
       keys.map(k => k.mesh),
       false
     )[0];
     return keys.find(k => k.mesh === found?.object);
   };
+  const onMonitor = (e: PointerEvent) => {
+    if (screen.contains(e.target as Node)) return true;
+    aim(e);
+    return ray.intersectObjects([body, back], false).length > 0;
+  };
   const press = (key: KeyCap, down: boolean) => (key.down = down);
 
   const onDown = (e: PointerEvent) => {
-    if (screen.contains(e.target as Node)) return;
+    tap = null;
+    if (e.button !== 0) return;
+    if (screen.contains(e.target as Node)) {
+      // links keep their own click
+      if (!(e.target as Element).closest("a"))
+        tap = { x: e.clientX, y: e.clientY };
+      return;
+    }
     const key = hit(e);
     if (key) {
       e.preventDefault(); // keep the terminal focused
@@ -320,6 +340,8 @@ export const createDesk = (
       if (key.send) onKey(key.send);
       return;
     }
+    e.preventDefault(); // clicks around the desk keep the terminal focused
+    if (onMonitor(e)) tap = { x: e.clientX, y: e.clientY };
     Object.assign(drag, { active: true, x: e.clientX, y: e.clientY, moved: 0 });
   };
   const onMove = (e: PointerEvent) => {
@@ -342,11 +364,20 @@ export const createDesk = (
       drag.x = e.clientX;
       drag.y = e.clientY;
     } else if (host.contains(e.target as Node)) {
+      host.dataset.over = onMonitor(e) ? "monitor" : "";
       host.style.cursor =
         !overScreen && hit(e) ? "pointer" : overScreen ? "auto" : "grab";
     }
   };
-  const onUp = () => (drag.active = false);
+  const onUp = (e: PointerEvent) => {
+    drag.active = false;
+    const start = tap;
+    tap = null;
+    if (!start || e.type !== "pointerup") return;
+    const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+    // dragging to look around or to select text is not a click
+    if (moved < 6 && !window.getSelection()?.toString()) onToggleZoom();
+  };
   const onKeyboard = (e: KeyboardEvent) => {
     const key = keys.find(k => k.code === e.code);
     if (key) press(key, e.type === "keydown");
@@ -374,12 +405,15 @@ export const createDesk = (
     // hold the view steady while the visitor is using the screen
     if (!overScreen && !still) calm = calm.lerp(pointer, ease);
 
-    const goal = {
-      yaw: drag.yaw + calm.x * 0.09,
-      pitch: 0.2 + drag.pitch + calm.y * 0.035,
-      dist: Math.max(20.6, fit(11.8, 0)),
-      y: 3.45,
-    };
+    const goal = zoomed
+      ? { yaw: 0, pitch: 0, dist: fit(SW / 0.94, SH / 0.9), y: SCREEN_Y }
+      : {
+          yaw: drag.yaw + calm.x * 0.09,
+          pitch: 0.2 + drag.pitch + calm.y * 0.035,
+          // leaves the top of the page free for the opening text
+          dist: Math.max(25.6, fit(11.8, 0)),
+          y: 4.7,
+        };
     view.yaw += (goal.yaw - view.yaw) * ease;
     view.pitch += (goal.pitch - view.pitch) * ease;
     view.dist += (goal.dist - view.dist) * ease;
@@ -410,6 +444,10 @@ export const createDesk = (
   visible.observe(host);
 
   return {
+    setZoom: value => {
+      zoomed = value;
+      host.dataset.zoom = String(value);
+    },
     dispose: () => {
       renderer.setAnimationLoop(null);
       visible.disconnect();

@@ -10,13 +10,6 @@ body {
   background: #e7e7e5;
   overflow: hidden;
 }
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
 .stage {
   position: relative;
   height: 100vh;
@@ -54,10 +47,65 @@ body {
   height: 100%;
 }
 .flat {
-  position: absolute;
-  inset: 12px;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   max-width: 1040px;
   margin-inline: auto;
   overflow: hidden;
   border-radius: 12px;
+}
+.opening {
+  position: absolute;
+  inset: 6vh 16px auto;
+  z-index: 1;
+  text-align: center;
+  color: #1c1c1a;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.opening h1 {
+  font-size: clamp(22px, 4.6vh, 40px);
+  line-height: 1.2;
+}
+.opening p {
+  margin-top: 8px;
+  font-size: clamp(12px, 2vh, 16px);
+}
+.opening .opening-hint {
+  color: #6f6f6a;
+  font-size: 12px;
+}
+.opening.is-hidden {
+  opacity: 0;
+}
+.is-flat {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+.is-flat .opening {
+  position: static;
+}
+.is-flat .opening h1 {
+  font-size: 22px;
+}
+.is-flat .opening p {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.desk[data-zoom="false"] .term,
+.desk[data-over="monitor"] {
+  cursor: zoom-in !important;
+}
+.desk[data-zoom="true"] .term,
+.desk[data-zoom="true"][data-over="monitor"] {
+  cursor: zoom-out !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening {
+    transition: none;
+  }
 }
