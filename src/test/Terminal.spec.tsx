@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, userEvent } from "../utils/test-utils";
 import Terminal, { type TerminalHandle } from "../terminal/Terminal";
 import { commandNames, resolvePath } from "../terminal/shell";
-import { posts, projects, socials } from "../data/profile";
+import { projects, socials } from "../data/profile";
 
 const entries = () => screen.queryAllByTestId("entry");
 const last = () => entries().at(-1)!.textContent ?? "";
@@ -103,13 +103,12 @@ describe("zsh terminal", () => {
     expect(resolvePath("~", "../../..")).toBe("~");
   });
 
-  it("lists, reads and opens blog posts", async () => {
-    await run("cat blog/vp-sp-log.md");
-    expect(last()).toContain("Spatial Proteomics");
-    await run("open graduation-feeling-i");
-    await run("open blog/review-2025.md");
-    expect(window.open).toHaveBeenCalledTimes(2);
-    expect(JSON.stringify(posts)).not.toContain("Restricted");
+  it("opens the blog without listing any posts", async () => {
+    await run("blog");
+    expect(window.open).toHaveBeenCalledTimes(1);
+    expect(last()).not.toContain("/article/");
+    await run("ls");
+    expect(last()).not.toContain("blog/");
   });
 
   it("lists every project once and keeps MrPeterJin as GitHub", async () => {

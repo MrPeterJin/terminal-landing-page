@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { education, posts, profile, projects, socials } from "../data/profile";
+import { education, profile, projects, socials } from "../data/profile";
 import { themes } from "./themes";
 import Welcome from "./Welcome";
 
@@ -23,7 +23,7 @@ export const HOME = "~";
 export const commandHelp: Record<string, string> = {
   about: "about Peter Kam",
   academic: "go to my academic homepage",
-  blog: "recent posts, and open my blog",
+  blog: "go to my blog",
   cat: "print a file",
   cd: "change directory",
   clear: "clear the terminal",
@@ -162,45 +162,12 @@ const Help = () => (
   </div>
 );
 
-const PostDetail = ({ slug }: { slug: string }) => {
-  const p = posts.find(x => x.slug === slug)!;
-  return (
-    <div>
-      <p>
-        <b className="t-primary">{p.title}</b>{" "}
-        <span className="t-dim">
-          [{p.category}] {p.date}
-        </span>
-      </p>
-      <p>{p.desc}</p>
-      <Link url={p.url} />
-    </div>
-  );
-};
-
-const Blog = () => (
-  <div data-testid="blog">
-    <p>
-      Opening <Link url={profile.blog} />
-    </p>
-    {posts.map(p => (
-      <div key={p.slug}>
-        <span className="t-dim">{p.date} </span>
-        <Link url={p.url}>{p.title}</Link>
-      </div>
-    ))}
-  </div>
-);
-
 /* ---------- virtual filesystem ---------- */
 
 const files: Record<string, () => ReactNode> = {
   "~/about.md": () => <About />,
   "~/education.md": () => <Education />,
   "~/socials.md": () => <Socials />,
-  ...Object.fromEntries(
-    posts.map(p => [`~/blog/${p.slug}.md`, () => <PostDetail slug={p.slug} />])
-  ),
   ...Object.fromEntries(
     projects.map(p => [
       `~/projects/${p.slug}.md`,
@@ -209,7 +176,7 @@ const files: Record<string, () => ReactNode> = {
   ),
 };
 
-const dirs = ["~", "~/blog", "~/projects"];
+const dirs = ["~", "~/projects"];
 
 export const resolvePath = (cwd: string, path = HOME): string => {
   const full = path.startsWith("~")
@@ -306,8 +273,7 @@ export const execute = (line: string, ctx: ShellContext): Result => {
     case "academic":
       return openAnd(ctx, profile.academic);
     case "blog":
-      ctx.open(profile.blog);
-      return ok(<Blog />);
+      return openAnd(ctx, profile.blog);
     case "email":
       return openAnd(ctx, `mailto:${profile.email}`);
     case "education":
@@ -400,11 +366,10 @@ export const execute = (line: string, ctx: ShellContext): Result => {
         .join(" ")
         .toLowerCase()
         .replace(/\.md$/, "")
-        .replace(/^.*(projects|blog)\//, "");
+        .replace(/^.*projects\//, "");
       if (/^https?:\/\//.test(args[0] ?? "")) return openAnd(ctx, args[0]);
       const url =
         projects.find(p => p.slug === name)?.links[0].url ??
-        posts.find(p => p.slug.toLowerCase() === name)?.url ??
         socials.find(s => s.title.toLowerCase() === name)?.url;
       return url
         ? openAnd(ctx, url)
@@ -470,7 +435,6 @@ export const complete = (line: string, cwd: string): string[] => {
   } else if (cmd === "open")
     pool = [
       ...projects.map(p => p.slug),
-      ...posts.map(p => p.slug),
       ...socials.map(s => s.title.toLowerCase()),
     ];
   else if (cmd === "which") pool = commandNames;

@@ -8,8 +8,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import Terminal, { type TerminalHandle } from "../../terminal/Terminal";
-import { themes } from "../../terminal/themes";
-import { GlassButton } from "../liquid-glass/glass-button";
 
 const Desk3D = lazy(() => import("./Desk3D"));
 
@@ -44,7 +42,7 @@ const Flat = ({
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    ref.current!.append(content);
+    ref.current?.append(content);
     onReady();
   }, [content, onReady]);
   return <div className="flat" ref={ref} />;
@@ -57,31 +55,19 @@ const Stage = () => {
     return el;
   });
   const terminal = useRef<TerminalHandle>(null);
-  const [theme, setTheme] = useState("dark");
-  const [focus, setFocus] = useState(false);
   const [supported, setSupported] = useState(hasWebGL);
   const roomy = useMedia(wide);
-  const three = supported && roomy;
 
   const onReady = useCallback(() => terminal.current?.focus(), []);
   const onFail = useCallback(() => setSupported(false), []);
   const onKey = useCallback((key: string) => terminal.current?.press(key), []);
 
-  useEffect(() => {
-    if (!focus) return;
-    const close = (e: KeyboardEvent) => e.key === "Escape" && setFocus(false);
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [focus]);
-
   return (
-    <section className="stage" id="terminal" aria-label="Interactive terminal">
-      {three ? (
+    <main className="stage" aria-label="Interactive terminal">
+      {supported && roomy ? (
         <Suspense fallback={<div className="desk" />}>
           <Desk3D
             content={content}
-            accent={themes[theme].primary}
-            focus={focus}
             onKey={onKey}
             onFail={onFail}
             onReady={onReady}
@@ -90,21 +76,8 @@ const Stage = () => {
       ) : (
         <Flat content={content} onReady={onReady} />
       )}
-      {createPortal(
-        <Terminal ref={terminal} onThemeChange={setTheme} />,
-        content
-      )}
-      {three && (
-        <div className="stage-bar">
-          <GlassButton size="sm" onClick={() => setFocus(f => !f)}>
-            {focus ? "Back to desk (Esc)" : "Zoom into screen"}
-          </GlassButton>
-          <span className="stage-hint">
-            Type, or click the keys · drag to look around
-          </span>
-        </div>
-      )}
-    </section>
+      {createPortal(<Terminal ref={terminal} />, content)}
+    </main>
   );
 };
 

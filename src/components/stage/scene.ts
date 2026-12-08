@@ -15,8 +15,6 @@ const SH = SCREEN.height * PX;
 const SCREEN_Y = 4.6;
 
 export type Desk = {
-  setAccent: (color: string) => void;
-  setFocus: (focus: boolean) => void;
   dispose: () => void;
 };
 
@@ -146,31 +144,15 @@ export const createDesk = (
     metalness: 0.1,
     roughness: 0.55,
   });
-  const glow = new THREE.MeshBasicMaterial({
-    color: 0x05ce91,
-    toneMapped: false,
-  });
-  const halo = new THREE.MeshBasicMaterial({
-    color: 0x05ce91,
-    transparent: true,
-    opacity: 0.28,
-    depthWrite: false,
-  });
-  const enterMat = new THREE.MeshStandardMaterial({
-    color: 0x05ce91,
-    roughness: 0.5,
-  });
 
   /* ---- display ---- */
   const display = new THREE.Group();
   display.position.y = SCREEN_Y;
   const body = box(SW + 0.34, SH + 0.34, 0.34, 0.16, graphite);
   body.position.z = -0.19;
-  const chin = box(2.2, 0.045, 0.04, 0.02, glow);
-  chin.position.set(0, -SH / 2 - 0.13, -0.01);
   const back = box(4.2, 2.6, 0.4, 0.2, alu);
   back.position.set(0, -0.4, -0.5);
-  display.add(body, chin, back);
+  display.add(body, back);
 
   const neck = box(0.9, SCREEN_Y - 0.5, 0.26, 0.12, alu);
   neck.position.set(0, (SCREEN_Y - 0.5) / 2, -0.85);
@@ -190,9 +172,7 @@ export const createDesk = (
   board.rotation.x = 0.07;
   const deck = box(15 * U + 0.36, 0.26, 5 * U + 0.36, 0.1, alu);
   deck.position.y = 0.2;
-  const under = box(15 * U + 0.1, 0.04, 5 * U + 0.1, 0.02, halo);
-  under.position.y = 0.05;
-  board.add(deck, under);
+  board.add(deck);
 
   const keys: KeyCap[] = [];
   ROWS.forEach((row, r) => {
@@ -208,12 +188,12 @@ export const createDesk = (
         0.2,
         U - 0.06,
         0.05,
-        code === "Enter" ? enterMat : isMod ? modMat : capMat
+        isMod ? modMat : capMat
       );
       cap.position.set(x + (w * U) / 2, 0.42, (r - 2) * U);
       if (label) {
         const text = canvasTexture(Math.round(128 * w), 128, c => {
-          c.fillStyle = code === "Enter" ? "#07130f" : "#e8edf4";
+          c.fillStyle = "#e8edf4";
           c.font = `600 ${
             label.length > 1 ? 34 : 56
           }px ui-sans-serif, system-ui, sans-serif`;
@@ -248,7 +228,7 @@ export const createDesk = (
     graphite
   );
   shell.scale.set(0.82, 0.62, 1.3);
-  const wheel = box(0.09, 0.09, 0.3, 0.04, glow);
+  const wheel = box(0.09, 0.09, 0.3, 0.04, alu);
   wheel.position.set(0, 0.37, -0.36);
   mouse.add(shell, wheel);
   mouse.position.set(4.7, 0.04, 2.5);
@@ -281,7 +261,6 @@ export const createDesk = (
 
   /* ---- camera ---- */
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let focus = false;
   let width = 1;
   let height = 1;
   const pointer = new THREE.Vector2();
@@ -290,8 +269,8 @@ export const createDesk = (
   const view = {
     yaw: still ? 0 : -0.55,
     pitch: still ? 0.2 : 0.36,
-    dist: still ? 22.6 : 40,
-    y: 3.26,
+    dist: still ? 20.6 : 38,
+    y: 3.45,
   };
   let overScreen = false;
 
@@ -395,14 +374,12 @@ export const createDesk = (
     // hold the view steady while the visitor is using the screen
     if (!overScreen && !still) calm = calm.lerp(pointer, ease);
 
-    const goal = focus
-      ? { yaw: 0, pitch: 0, dist: fit(SW / 0.94, SH / 0.78), y: SCREEN_Y }
-      : {
-          yaw: drag.yaw + calm.x * 0.09,
-          pitch: 0.2 + drag.pitch + calm.y * 0.035,
-          dist: Math.max(22.6, fit(11.8, 0)),
-          y: 3.26,
-        };
+    const goal = {
+      yaw: drag.yaw + calm.x * 0.09,
+      pitch: 0.2 + drag.pitch + calm.y * 0.035,
+      dist: Math.max(20.6, fit(11.8, 0)),
+      y: 3.45,
+    };
     view.yaw += (goal.yaw - view.yaw) * ease;
     view.pitch += (goal.pitch - view.pitch) * ease;
     view.dist += (goal.dist - view.dist) * ease;
@@ -433,13 +410,6 @@ export const createDesk = (
   visible.observe(host);
 
   return {
-    setAccent: color => {
-      glow.color.set(color);
-      halo.color.set(color);
-      halo.opacity = 0.28;
-      enterMat.color.set(color);
-    },
-    setFocus: value => (focus = value),
     dispose: () => {
       renderer.setAnimationLoop(null);
       visible.disconnect();

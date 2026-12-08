@@ -4,14 +4,12 @@ import { createDesk, SCREEN, type Desk } from "./scene";
 type Props = {
   /** DOM node that holds the live terminal */
   content: HTMLElement;
-  accent: string;
-  focus: boolean;
   onKey: (key: string) => void;
   onFail: () => void;
   onReady: () => void;
 };
 
-const Desk3D = ({ content, accent, focus, onKey, onFail, onReady }: Props) => {
+const Desk3D = ({ content, onKey, onFail, onReady }: Props) => {
   const host = useRef<HTMLDivElement>(null);
   const desk = useRef<Desk | null>(null);
   const keyRef = useRef(onKey);
@@ -36,11 +34,6 @@ const Desk3D = ({ content, accent, focus, onKey, onFail, onReady }: Props) => {
       screen.remove();
     };
   }, [content, onFail, onReady]);
-
-  useEffect(() => desk.current?.setAccent(accent), [accent]);
-  useEffect(() => {
-    desk.current?.setFocus(focus);
-  }, [focus]);
 
   return <div className="desk" ref={host} />;
 };

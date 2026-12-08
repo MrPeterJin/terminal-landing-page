@@ -4,7 +4,7 @@ This landing page is maintained by Peter Kam. It is a modification based on seve
 
 ## Features
 
-- A 3D desk (three.js) whose screen is the real, live terminal: type, click the 3D keys, drag to look around, or zoom into the screen;
+- A 3D desk (three.js) whose screen is the real, live terminal: type, click the 3D keys, drag to look around;
 - A self-contained terminal (`src/terminal/`) that behaves like zsh with a powerlevel10k prompt: syntax highlighting, autosuggestions, Tab completion, prefix history, exit status, and a small virtual filesystem (`ls`, `cd`, `cat`);
 - 6 themes (`themes set <name>`);
 - Flat terminal on phones and where WebGL2 is unavailable;
@@ -12,11 +12,11 @@ This landing page is maintained by Peter Kam. It is a modification based on seve
 
 ## Editing content
 
-Projects, socials, education and bio all live in `src/data/profile.ts`; the terminal and the page both read from it.
+Projects, socials, education and bio all live in `src/data/profile.ts`.
 
 ## Tech Stack
 
-React 19, TypeScript, Vite, three.js, Tailwind CSS v4, and [liquid-glass](https://github.com/bilalgursen/liquid-glass) buttons (MIT, copied into `src/components/liquid-glass/`). Tested with Vitest and React Testing Library.
+React 19, TypeScript, Vite and three.js. Tested with Vitest and React Testing Library.
 
 ## Running Locally
 
