@@ -1,273 +1,174 @@
-import { describe, it, expect, vi } from "vitest";
-import { UserEvent } from "@testing-library/user-event/dist/types/setup/setup";
+import "@testing-library/jest-dom";
+import { act, createRef } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, userEvent } from "../utils/test-utils";
-import Terminal, { commands } from "../components/Terminal";
+import Terminal, { type TerminalHandle } from "../terminal/Terminal";
+import { commandNames, resolvePath } from "../terminal/shell";
+import { posts, projects, socials } from "../data/profile";
 
-// setup function
-function setup(jsx: JSX.Element) {
-  return {
-    user: userEvent.setup(),
-    ...render(jsx),
-  };
-}
+const entries = () => screen.queryAllByTestId("entry");
+const last = () => entries().at(-1)!.textContent ?? "";
 
-const allCmds = commands.map(cmdObj => cmdObj.cmd);
-
-describe("Terminal Component", () => {
-  let terminalInput: HTMLInputElement;
-  let user: UserEvent;
+describe("zsh terminal", () => {
+  let input: HTMLInputElement;
+  let user: ReturnType<typeof userEvent.setup>;
+  const run = (cmd: string) => user.type(input, `${cmd}{enter}`);
 
   beforeEach(() => {
-    const termSetup = setup(<Terminal />);
-    user = termSetup.user;
-    terminalInput = screen.getByTitle("terminal-input");
+    localStorage.clear();
+    window.open = vi.fn();
+    user = userEvent.setup();
+    render(<Terminal />);
+    input = screen.getByTitle("terminal-input") as HTMLInputElement;
   });
 
-  describe("Input Features & Initial State", () => {
-    it("should display welcome cmd by default", () => {
-      expect(screen.getByTestId("input-command").textContent).toBe("welcome");
-    });
-
-    it("should change input value", async () => {
-      await user.type(terminalInput, "demo");
-      expect(terminalInput.value).toBe("demo");
-    });
-
-    it("should clear input value when click enter", async () => {
-      await user.type(terminalInput, "demo{enter}");
-      expect(terminalInput.value).toBe("");
-    });
+  it("shows welcome on start", () => {
+    expect(screen.getByTestId("welcome")).toBeInTheDocument();
   });
 
-  describe("Input Commands", () => {
-    it("should return 'command not found' when input value is invalid", async () => {
-      await user.type(terminalInput, "demo{enter}");
-      expect(screen.getByTestId("not-found-0").innerHTML).toBe(
-        "command not found: demo"
-      );
-    });
-
-    it("should return 'visitor' when user type 'whoami' cmd", async () => {
-      await user.type(terminalInput, "whoami{enter}");
-      expect(screen.getByTestId("latest-output").firstChild?.textContent).toBe(
-        "visitor"
-      );
-    });
-
-    it("should return '/home/peterkam' when user type 'pwd' cmd", async () => {
-      await user.type(terminalInput, "pwd{enter}");
-      expect(screen.getByTestId("latest-output").firstChild?.textContent).toBe(
-        "/home/peterkam"
-      );
-    });
-
-    it("should display cmd history when user type 'history' cmd", async () => {
-      await user.type(terminalInput, "whoami{enter}");
-      await user.type(terminalInput, "history{enter}");
-
-      const commands =
-        screen.getByTestId("latest-output").firstChild?.childNodes;
-
-      expect(commands?.length).toBe(3);
-
-      const typedCommands: string[] = [];
-      commands?.forEach(cmd => {
-        typedCommands.push(cmd.textContent || "");
-      });
-
-      expect(typedCommands).toEqual(["welcome", "whoami", "history"]);
-    });
-
-    it("should clear everything when user type 'clear' cmd", async () => {
-      await user.type(terminalInput, "clear{enter}");
-      expect(screen.getByTestId("terminal-wrapper").children.length).toBe(1);
-    });
-
-    it("should return `hello world` when user type `echo hello world` cmd", async () => {
-      await user.type(terminalInput, "echo hello world{enter}");
-      expect(screen.getByTestId("latest-output").firstChild?.textContent).toBe(
-        "hello world"
-      );
-    });
-
-    it("should return `hello world` without quotes when user type `echo 'hello world'` cmd", async () => {
-      // omit single quotes
-      await user.type(terminalInput, "echo 'hello world'{enter}");
-      expect(screen.getByTestId("latest-output").firstChild?.textContent).toBe(
-        "hello world"
-      );
-
-      // omit double quotes
-      await user.type(terminalInput, 'echo "hello world"{enter}');
-      expect(screen.getByTestId("latest-output").firstChild?.textContent).toBe(
-        "hello world"
-      );
-
-      // omit backtick
-      await user.type(terminalInput, "echo `hello world`{enter}");
-      expect(screen.getByTestId("latest-output").firstChild?.textContent).toBe(
-        "hello world"
-      );
-    });
-
-    it("should render Welcome component when user type 'welcome' cmd", async () => {
-      await user.type(terminalInput, "clear{enter}");
-      await user.type(terminalInput, "welcome{enter}");
-      expect(screen.getByTestId("welcome")).toBeInTheDocument();
-    });
-
-    const otherCmds = [
-      "about",
-      "education",
-      "help",
-      "history",
-      "projects",
-      "socials",
-      "themes",
-    ];
-    otherCmds.forEach(cmd => {
-      it(`should render ${cmd} component when user type '${cmd}' cmd`, async () => {
-        await user.type(terminalInput, `${cmd}{enter}`);
-        expect(screen.getByTestId(`${cmd}`)).toBeInTheDocument();
-      });
-    });
+  it("reports unknown commands like zsh", async () => {
+    await run("demo");
+    expect(last()).toContain("zsh: command not found: demo");
+    expect(screen.getByText("127 ✘")).toBeInTheDocument();
   });
 
-  describe("Redirect commands", () => {
-    beforeEach(() => {
-      window.open = vi.fn();
-    });
-
-    it("should redirect to blog website when user type 'blog' cmd", async () => {
-      await user.type(terminalInput, "blog{enter}");
-      expect(window.open).toHaveBeenCalled();
-      expect(screen.getByTestId("latest-output").firstChild?.textContent).toBe(
-        ""
-      );
-    });
-
-    it("should redirect to academic website when user type 'academic' cmd", async () => {
-      await user.type(terminalInput, "academic{enter}");
-      expect(window.open).toHaveBeenCalled();
-      expect(screen.getByTestId("latest-output").firstChild?.textContent).toBe(
-        ""
-      );
-    });
-
-    it("should redirect to assistant website when user type 'assistant' cmd", async () => {
-      await user.type(terminalInput, "assistant{enter}");
-      expect(window.open).toHaveBeenCalled();
-      expect(screen.getByTestId("latest-output").firstChild?.textContent).toBe(
-        ""
-      );
-    });
-
-    it("should open mail app when user type 'email' cmd", async () => {
-      await user.type(terminalInput, "email{enter}");
-      expect(window.open).toHaveBeenCalled();
-      expect(screen.getByTestId("latest-output").firstChild?.textContent).toBe(
-        "contact@satnaing.dev"
-      );
-    });
-
-    const nums = [1, 2, 3, 4];
-    nums.forEach(num => {
-      it(`should redirect to project URL when user type 'projects go ${num}' cmd`, async () => {
-        await user.type(terminalInput, `projects go ${num}{enter}`);
-        expect(window.open).toHaveBeenCalled();
-      });
-    });
-
-    nums.forEach(num => {
-      it(`should redirect to social media when user type 'socials go ${num}' cmd`, async () => {
-        await user.type(terminalInput, `socials go ${num}{enter}`);
-        expect(window.open).toHaveBeenCalled();
-      });
-    });
+  it.each(["assistant", "search"])("no longer has %s", async cmd => {
+    expect(commandNames).not.toContain(cmd);
+    await run(cmd);
+    expect(last()).toContain("command not found");
   });
 
-  describe("Invalid Arguments", () => {
-    const specialUsageCmds = ["themes", "socials", "projects"];
-    const usageCmds = allCmds.filter(
-      cmd => !["echo", ...specialUsageCmds].includes(cmd)
-    );
-
-    usageCmds.forEach(cmd => {
-      it(`should return usage component for ${cmd} cmd with invalid arg`, async () => {
-        await user.type(terminalInput, `${cmd} sth{enter}`);
-        expect(screen.getByTestId("usage-output").innerHTML).toBe(
-          `Usage: ${cmd}`
-        );
-      });
-    });
-
-    specialUsageCmds.forEach(cmd => {
-      it(`should return usage component for '${cmd}' cmd with invalid arg`, async () => {
-        await user.type(terminalInput, `${cmd} sth{enter}`);
-        expect(screen.getByTestId(`${cmd}-invalid-arg`)).toBeInTheDocument();
-      });
-
-      it(`should return usage component for '${cmd}' cmd with extra args`, async () => {
-        const arg = cmd === "themes" ? "set light" : "go 1";
-        await user.type(terminalInput, `${cmd} ${arg} extra-arg{enter}`);
-        expect(screen.getByTestId(`${cmd}-invalid-arg`)).toBeInTheDocument();
-      });
-
-      it(`should return usage component for '${cmd}' cmd with incorrect option`, async () => {
-        const arg = cmd === "themes" ? "go light" : "set 4";
-        window.open = vi.fn();
-
-        // firstly run commands correct options
-        await user.type(terminalInput, `projects go 4{enter}`);
-        await user.type(terminalInput, `socials go 4{enter}`);
-        await user.type(terminalInput, `themes set espresso{enter}`);
-
-        // then run cmd with incorrect options
-        await user.type(terminalInput, `${cmd} ${arg}{enter}`);
-        expect(window.open).toBeCalledTimes(2);
-
-        // TODO: Test theme change
-      });
-    });
+  it.each([
+    "about",
+    "education",
+    "help",
+    "history",
+    "projects",
+    "socials",
+    "themes",
+    "welcome",
+  ])("renders %s", async cmd => {
+    await run("clear");
+    await run(cmd);
+    expect(screen.getByTestId(cmd)).toBeInTheDocument();
   });
 
-  describe("Keyboard shortcuts", () => {
-    allCmds.forEach(cmd => {
-      it(`should autocomplete '${cmd}' when 'Tab' is pressed`, async () => {
-        await user.type(terminalInput, cmd.slice(0, 2));
-        await user.tab();
-        expect(terminalInput.value).toBe(cmd);
-      });
-    });
+  it.each(commandNames)(
+    "runs %s without opening anything unexpected",
+    async cmd => {
+      await run(cmd);
+      const opens = ["academic", "blog", "email"].includes(cmd) ? 1 : 0;
+      expect(window.open).toHaveBeenCalledTimes(opens);
+    }
+  );
 
-    allCmds.forEach(cmd => {
-      it(`should autocomplete '${cmd}' when 'Ctrl + i' is pressed`, async () => {
-        await user.type(terminalInput, cmd.slice(0, 2));
-        await user.keyboard("{Control>}i{/Control}");
-        expect(terminalInput.value).toBe(cmd);
-      });
-    });
+  it("opens each project and social once, and not again on later typing", async () => {
+    for (const p of projects) await run(`projects go ${p.id}`);
+    for (const s of socials) await run(`socials go ${s.id}`);
+    await user.type(input, "abc");
+    expect(window.open).toHaveBeenCalledTimes(projects.length + socials.length);
+  }, 30000);
 
-    it("should clear when 'Ctrl + l' is pressed", async () => {
-      await user.type(terminalInput, "history{enter}");
-      await user.keyboard("{Control>}l{/Control}");
-      expect(screen.getByTestId("terminal-wrapper").children.length).toBe(1);
-    });
+  it.each([
+    "projects go 99",
+    "projects go",
+    "socials set 1",
+    "themes set nope",
+    "about x",
+    "projects go constructor",
+  ])("rejects '%s'", async cmd => {
+    await run(cmd);
+    expect(last()).toContain("Usage:");
+    expect(window.open).not.toHaveBeenCalled();
+  });
 
-    it("should go to previous back and forth when 'Up & Down Arrow' is pressed", async () => {
-      await user.type(terminalInput, "about{enter}");
-      await user.type(terminalInput, "whoami{enter}");
-      await user.type(terminalInput, "pwd{enter}");
-      await user.keyboard("{arrowup>3}");
-      expect(terminalInput.value).toBe("about");
-      await user.keyboard("{arrowup>2}");
-      expect(terminalInput.value).toBe("welcome");
-      await user.keyboard("{arrowdown>2}");
-      expect(terminalInput.value).toBe("whoami");
-      await user.keyboard("{arrowdown}");
-      expect(terminalInput.value).toBe("pwd");
-      await user.keyboard("{arrowdown}");
-      expect(terminalInput.value).toBe("");
-    });
+  it("echoes without quotes", async () => {
+    await run("echo 'hello world'");
+    expect(last().endsWith("hello world")).toBe(true);
+  });
+
+  it("browses the virtual filesystem", async () => {
+    await run("ls");
+    expect(last()).toContain("projects/");
+    await run("cd projects");
+    await run("pwd");
+    expect(last()).toContain("/home/peterkam/projects");
+    await run("cat hmil.md");
+    expect(last()).toContain("Hierarchical multi-instance");
+    await run("cat nope");
+    expect(last()).toContain("No such file");
+    await run("cd ..");
+    await run("pwd");
+    expect(last().endsWith("/home/peterkam")).toBe(true);
+    expect(resolvePath("~", "../../..")).toBe("~");
+  });
+
+  it("lists, reads and opens blog posts", async () => {
+    await run("cat blog/vp-sp-log.md");
+    expect(last()).toContain("Spatial Proteomics");
+    await run("open graduation-feeling-i");
+    await run("open blog/review-2025.md");
+    expect(window.open).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(posts)).not.toContain("Restricted");
+  });
+
+  it("lists every project once and keeps MrPeterJin as GitHub", async () => {
+    await run("projects");
+    for (const p of projects) expect(last()).toContain(`${p.id}. ${p.title}`);
+    expect(new Set(projects.map(p => p.slug)).size).toBe(projects.length);
+    expect(socials[0].url).toBe("https://github.com/MrPeterJin");
+  });
+
+  it("switches and remembers the theme", async () => {
+    await run("themes set ubuntu");
+    expect(screen.getByTestId("terminal-wrapper").dataset.theme).toBe("ubuntu");
+    expect(localStorage.getItem("tsn-theme")).toBe("ubuntu");
+  });
+
+  it.each([
+    ["ab", "about "],
+    ["cd pro", "cd projects/"],
+    ["themes set es", "themes set espresso "],
+    ["cat projects/hm", "cat projects/hmil.md "],
+  ])("completes '%s' with Tab", async (typed, full) => {
+    await user.type(input, typed);
+    await user.tab();
+    expect(input.value).toBe(full);
+  });
+
+  it("lists candidates when ambiguous", async () => {
+    await user.type(input, "e");
+    await user.tab();
+    expect(screen.getByTestId("hints").textContent).toContain("education");
+    expect(screen.getByTestId("hints").textContent).toContain("email");
+  });
+
+  it("walks history by prefix and accepts autosuggestions", async () => {
+    await run("echo one");
+    await run("whoami");
+    await run("echo two");
+    await user.type(input, "ec{arrowup}");
+    expect(input.value).toBe("echo two");
+    await user.keyboard("{arrowup}");
+    expect(input.value).toBe("echo one");
+    await user.keyboard("{arrowdown}{arrowdown}");
+    expect(input.value).toBe("ec");
+    await user.keyboard("{arrowright}");
+    expect(input.value).toBe("echo two");
+  });
+
+  it("supports Ctrl+C and Ctrl+L", async () => {
+    await user.type(input, "abc{Control>}c{/Control}");
+    expect(last()).toContain("abc^C");
+    await user.keyboard("{Control>}l{/Control}");
+    expect(entries()).toHaveLength(0);
+  });
+
+  it("accepts keys from the 3D keyboard", () => {
+    const ref = createRef<TerminalHandle>();
+    const view = render(<Terminal ref={ref} />);
+    for (const key of ["p", "w", "x", "Backspace", "d", "Enter"])
+      act(() => ref.current!.press(key));
+    expect(view.container.textContent).toContain("/home/peterkam");
   });
 });

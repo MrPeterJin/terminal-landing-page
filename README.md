@@ -4,26 +4,19 @@ This landing page is maintained by Peter Kam. It is a modification based on seve
 
 ## Features
 
-- Responsive Design 📱💻
-- Multiple themes 🎨
-- Autocomplete feature ✨ (TAB | Ctrl + i)
-- Go previous and next command ⬆️⬇️
-- View command history 📖
-- PWA and Offline Support 🔥
-- Well-tested ✅
+- A 3D desk (three.js) whose screen is the real, live terminal: type, click the 3D keys, drag to look around, or zoom into the screen
+- A self-contained terminal (`src/terminal/`) that behaves like zsh with a powerlevel10k prompt: syntax highlighting, autosuggestions, Tab completion, prefix history, exit status, and a small virtual filesystem (`ls`, `cd`, `cat`)
+- 6 themes (`themes set <name>`)
+- Flat terminal on phones and where WebGL2 is unavailable
+- PWA and offline support
+
+## Editing content
+
+Projects, socials, education and bio all live in `src/data/profile.ts`; the terminal and the page both read from it.
 
 ## Tech Stack
 
-**Frontend** - [React](https://reactjs.org/), [TypeScript](https://www.typescriptlang.org/)  
-**Styling** - [Styled-Components](https://styled-components.com/)  
-**UI/UX** - [Figma](https://figma.com/)  
-**State Management** - [ContextAPI](https://reactjs.org/docs/context.html)  
-**Testing** - [Vitest](https://vitest.dev/), [React Testing Library](https://testing-library.com/)  
-**Deployment** - [Netlify](https://app.netlify.com/)
-
-## Multiple Themes
-
-Currently, this website supports 6 themes. Type `themes` in the terminal for more info.
+React 19, TypeScript, Vite, three.js, Tailwind CSS v4, and [liquid-glass](https://github.com/bilalgursen/liquid-glass) buttons (MIT, copied into `src/components/liquid-glass/`). Tested with Vitest and React Testing Library.
 
 ## Running Locally
 
