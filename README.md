@@ -4,10 +4,10 @@ This landing page is maintained by Peter Kam. It is a modification based on seve
 
 ## Features
 
-- A 3D desk (three.js) whose screen is the real, live terminal: type, click the 3D keys, drag to look around, or zoom into the screen
-- A self-contained terminal (`src/terminal/`) that behaves like zsh with a powerlevel10k prompt: syntax highlighting, autosuggestions, Tab completion, prefix history, exit status, and a small virtual filesystem (`ls`, `cd`, `cat`)
-- 6 themes (`themes set <name>`)
-- Flat terminal on phones and where WebGL2 is unavailable
+- A 3D desk (three.js) whose screen is the real, live terminal: type, click the 3D keys, drag to look around, or zoom into the screen;
+- A self-contained terminal (`src/terminal/`) that behaves like zsh with a powerlevel10k prompt: syntax highlighting, autosuggestions, Tab completion, prefix history, exit status, and a small virtual filesystem (`ls`, `cd`, `cat`);
+- 6 themes (`themes set <name>`);
+- Flat terminal on phones and where WebGL2 is unavailable;
 - PWA and offline support
 
 ## Editing content
