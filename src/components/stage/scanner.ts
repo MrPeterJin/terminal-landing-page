@@ -3,7 +3,7 @@
 // builds up the image tile by tile.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { slideImage, slides } from "../../data/slides";
+import { slideId, slideImage, slides } from "../../data/slides";
 
 const COLS = 10;
 const ROWS = 5;
@@ -134,13 +134,14 @@ export const createScanner = (still: boolean): Scanner => {
   const status = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), led);
   put(status, 1.85, 0.7, 1.42);
 
-  const plate = canvas2d(512, 80);
-  plate.ctx.fillStyle = "#eceef1";
-  plate.ctx.fillRect(0, 0, 512, 80);
-  plate.ctx.fillStyle = "#3b424c";
-  plate.ctx.font = "600 34px ui-sans-serif, system-ui, sans-serif";
-  plate.ctx.fillText("WHOLE SLIDE SCANNER", 8, 52);
-  put(flat(1.5, 0.24, plate.texture), OBJ_X, 2.55, 0.958, unit);
+  const plate = canvas2d(768, 96);
+  plate.ctx.fillStyle = "#6b727c";
+  plate.ctx.textAlign = "center";
+  plate.ctx.font = "500 44px ui-sans-serif, system-ui, sans-serif";
+  plate.ctx.fillText("Whole-Slide Imaging System", 384, 62);
+  const nameplate = flat(1.6, 0.2, plate.texture);
+  (nameplate.material as THREE.MeshBasicMaterial).transparent = true;
+  put(nameplate, OBJ_X, 2.55, 0.958, unit);
 
   /* ---- moving stage: a frame around the aperture ---- */
   const stage = new THREE.Group();
@@ -187,21 +188,26 @@ export const createScanner = (still: boolean): Scanner => {
     const pane = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.76, 0.035), glass);
     item.add(pane);
 
-    const label = canvas2d(200, 160);
+    const label = canvas2d(280, 225);
     const c = label.ctx;
-    c.fillStyle =
-      slide.stain === "Pap"
-        ? "#cfe3ff"
-        : slide.stain === "IHC"
-        ? "#ffe8b8"
-        : "#ffd6e4";
-    c.fillRect(0, 0, 200, 160);
+    c.fillStyle = "#fbfbf8";
+    c.fillRect(0, 0, 280, 225);
     c.fillStyle = "#17202c";
-    c.textAlign = "center";
-    c.font = "700 62px ui-sans-serif, system-ui, sans-serif";
-    c.fillText(slide.stain, 100, 80);
+    c.textAlign = "left";
+    c.font = "600 54px ui-sans-serif, system-ui, sans-serif";
+    c.fillText(slide.label, 22, 72);
     c.font = "500 30px ui-monospace, monospace";
-    c.fillText(`#${i + 1}`, 100, 128);
+    c.fillText(slideId(i), 22, 122);
+    // a decorative 2D code, deterministic per slide
+    const cell = 6;
+    for (let y = 0; y < 12; y++)
+      for (let x = 0; x < 12; x++)
+        if (
+          x === 0 ||
+          y === 11 ||
+          ((x * 7 + y * 13 + i * 5) * (x + y + 3)) % 7 < 3
+        )
+          c.fillRect(22 + x * cell, 138 + y * cell, cell, cell);
     put(flat(0.56, 0.45, label.texture), 0, 0.62, 0.02, item);
 
     // the specimen: the micrograph turned to run along the glass
@@ -246,11 +252,11 @@ export const createScanner = (still: boolean): Scanner => {
     c.fillRect(0, 0, 640, 520);
     c.textAlign = "left";
     c.fillStyle = "#ffffff";
-    c.font = "700 34px ui-sans-serif, system-ui, sans-serif";
-    c.fillText(`${slide.stain} · ${slide.type}`, 20, 44);
+    c.font = "600 34px ui-sans-serif, system-ui, sans-serif";
+    c.fillText(slideId(index), 20, 44);
     c.fillStyle = "#9aa8ba";
-    c.font = "500 24px ui-sans-serif, system-ui, sans-serif";
-    c.fillText(slide.name, 20, 80);
+    c.font = "500 26px ui-sans-serif, system-ui, sans-serif";
+    c.fillText(`${slide.stain} · ${slide.type}`, 20, 80);
 
     const x = 20;
     const y = 98;
@@ -288,17 +294,19 @@ export const createScanner = (still: boolean): Scanner => {
 
     const done = tiles / (COLS * ROWS);
     c.fillStyle = "#26313f";
-    c.fillRect(20, 478, 400, 14);
+    c.fillRect(20, 478, 360, 10);
     c.fillStyle = "#23c483";
-    c.fillRect(20, 478, 400 * done, 14);
+    c.fillRect(20, 478, 360 * done, 10);
     c.fillStyle = "#c9d4e2";
-    c.font = "500 24px ui-monospace, monospace";
+    c.font = "500 24px ui-sans-serif, system-ui, sans-serif";
     c.textAlign = "right";
-    c.fillText(
-      done === 1 ? "complete" : `tile ${tiles}/${COLS * ROWS}`,
-      620,
-      494
-    );
+    const state =
+      done === 1
+        ? "Complete"
+        : done
+        ? `Scanning ${Math.round(done * 100)}%`
+        : "Loading";
+    c.fillText(state, 620, 492);
     screen.texture.needsUpdate = true;
   };
 

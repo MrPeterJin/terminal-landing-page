@@ -4,6 +4,7 @@ export const slides = [
   {
     file: "he-endometrium",
     stain: "H&E",
+    label: "H&E",
     type: "Histology",
     name: "Endometrial adenocarcinoma",
     source:
@@ -12,6 +13,7 @@ export const slides = [
   {
     file: "pap-cervical",
     stain: "Pap",
+    label: "Pap",
     type: "Cytology",
     name: "Cervical squamous metaplasia",
     source: "Cytology_of_squamous_metaplasia.jpg",
@@ -19,6 +21,7 @@ export const slides = [
   {
     file: "he-prostate",
     stain: "H&E",
+    label: "H&E",
     type: "Histology",
     name: "Prostate adenocarcinoma",
     source:
@@ -27,19 +30,23 @@ export const slides = [
   {
     file: "pap-endocervical",
     stain: "Pap",
+    label: "Pap",
     type: "Cytology",
     name: "Endocervical cells",
     source: "Endocervical_cells_on_Pap_test.jpg",
   },
   {
     file: "ihc-cd10-tonsil",
-    stain: "IHC",
+    stain: "IHC CD10",
+    label: "CD10",
     type: "Histology",
     name: "CD10 in normal tonsil",
     source: "Immunohistochemistry_of_CD10_in_normal_tonsil.jpg",
   },
 ];
 
+/** marked DEMO so it never reads as a real accession number */
+export const slideId = (index: number) => `DEMO-0${index + 1}`;
 export const slideImage = (file: string) => `/slides/${file}.jpg`;
 export const slideSource = (source: string) =>
   `https://commons.wikimedia.org/wiki/File:${source}`;
