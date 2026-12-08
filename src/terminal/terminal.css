@@ -245,3 +245,10 @@
 .term p.t-group {
   margin: 8px 0 2px;
 }
+img.t-slide {
+  display: block;
+  width: min(100%, 360px);
+  aspect-ratio: 3 / 2;
+  margin: 2px 0 6px;
+  border-radius: 4px;
+}

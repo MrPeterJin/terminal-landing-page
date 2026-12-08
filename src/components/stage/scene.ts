@@ -7,6 +7,7 @@ import {
   CSS3DObject,
   CSS3DRenderer,
 } from "three/examples/jsm/renderers/CSS3DRenderer.js";
+import { createScanner } from "./scanner";
 
 export const SCREEN = { width: 1040, height: 624 };
 const PX = 0.01; // world units per screen pixel
@@ -15,6 +16,7 @@ const SH = SCREEN.height * PX;
 const SCREEN_Y = 4.6;
 
 export type Desk = {
+  scan: (index: number) => void;
   setZoom: (zoom: boolean) => void;
   dispose: () => void;
 };
@@ -261,8 +263,18 @@ export const createDesk = (
   shadow(11, 4.8, -0.55, 2.6);
   shadow(1.9, 2.5, 4.7, 2.5);
 
-  /* ---- camera ---- */
+  /* ---- slide scanner ---- */
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const scanner = createScanner(still);
+  scanner.group.position.set(8.3, 0, 0.3);
+  scanner.group.rotation.y = -0.3;
+  scene.add(scanner.group);
+  shadow(7.4, 5.8, 8.3, 0.1);
+  shadow(4.8, 1.8, 7.6, 2.75);
+
+  /* ---- camera ---- */
+  // the desk view is centred between the monitor and the scanner
+  const MIDDLE = 2.75;
   let width = 1;
   let height = 1;
   let zoomed = false;
@@ -272,6 +284,7 @@ export const createDesk = (
   const drag = { yaw: 0, pitch: 0, active: false, x: 0, y: 0, moved: 0 };
   // start off-axis and ease in
   const view = {
+    x: MIDDLE,
     yaw: still ? 0 : -0.55,
     pitch: still ? 0.2 : 0.36,
     dist: still ? 25.6 : 42,
@@ -316,6 +329,15 @@ export const createDesk = (
     )[0];
     return keys.find(k => k.mesh === found?.object);
   };
+  /** the scanner part under the pointer: a slide, or the body */
+  const onScanner = (e: PointerEvent) => {
+    if (screen.contains(e.target as Node)) return undefined;
+    aim(e);
+    let found: THREE.Object3D | null =
+      ray.intersectObjects(scanner.targets, true)[0]?.object ?? null;
+    while (found && !scanner.targets.includes(found)) found = found.parent;
+    return found ?? undefined;
+  };
   const onMonitor = (e: PointerEvent) => {
     if (screen.contains(e.target as Node)) return true;
     aim(e);
@@ -341,6 +363,8 @@ export const createDesk = (
       return;
     }
     e.preventDefault(); // clicks around the desk keep the terminal focused
+    const part = onScanner(e);
+    if (part) return scanner.click(part);
     if (onMonitor(e)) tap = { x: e.clientX, y: e.clientY };
     Object.assign(drag, { active: true, x: e.clientX, y: e.clientY, moved: 0 });
   };
@@ -366,7 +390,11 @@ export const createDesk = (
     } else if (host.contains(e.target as Node)) {
       host.dataset.over = onMonitor(e) ? "monitor" : "";
       host.style.cursor =
-        !overScreen && hit(e) ? "pointer" : overScreen ? "auto" : "grab";
+        !overScreen && (hit(e) || onScanner(e))
+          ? "pointer"
+          : overScreen
+          ? "auto"
+          : "grab";
     }
   };
   const onUp = (e: PointerEvent) => {
@@ -406,24 +434,27 @@ export const createDesk = (
     if (!overScreen && !still) calm = calm.lerp(pointer, ease);
 
     const goal = zoomed
-      ? { yaw: 0, pitch: 0, dist: fit(SW / 0.94, SH / 0.9), y: SCREEN_Y }
+      ? { x: 0, yaw: 0, pitch: 0, dist: fit(SW / 0.94, SH / 0.9), y: SCREEN_Y }
       : {
+          x: MIDDLE,
           yaw: drag.yaw + calm.x * 0.09,
           pitch: 0.2 + drag.pitch + calm.y * 0.035,
           // leaves the top of the page free for the opening text
-          dist: Math.max(25.6, fit(11.8, 0)),
+          dist: Math.max(25.6, fit(17.4, 0)),
           y: 4.7,
         };
+    view.x += (goal.x - view.x) * ease;
     view.yaw += (goal.yaw - view.yaw) * ease;
     view.pitch += (goal.pitch - view.pitch) * ease;
     view.dist += (goal.dist - view.dist) * ease;
     view.y += (goal.y - view.y) * ease;
     camera.position.set(
-      Math.sin(view.yaw) * Math.cos(view.pitch) * view.dist,
+      view.x + Math.sin(view.yaw) * Math.cos(view.pitch) * view.dist,
       view.y + Math.sin(view.pitch) * view.dist,
       Math.cos(view.yaw) * Math.cos(view.pitch) * view.dist
     );
-    camera.lookAt(0, view.y, 0);
+    camera.lookAt(view.x, view.y, 0);
+    scanner.update(dt);
 
     keys.forEach(k => {
       k.mesh.position.y +=
@@ -444,6 +475,7 @@ export const createDesk = (
   visible.observe(host);
 
   return {
+    scan: scanner.load,
     setZoom: value => {
       zoomed = value;
       host.dataset.zoom = String(value);

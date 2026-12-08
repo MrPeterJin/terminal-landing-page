@@ -118,6 +118,20 @@ describe("zsh terminal", () => {
     expect(socials[0].url).toBe("https://github.com/MrPeterJin");
   });
 
+  it("lists slides and sends one to the scanner", async () => {
+    const onScan = vi.fn(() => true);
+    const view = render(<Terminal onScan={onScan} />);
+    const ref = view.getAllByTitle("terminal-input").at(-1)!;
+    await user.type(ref, "scan 2{enter}");
+    expect(onScan).toHaveBeenCalledWith(1);
+    expect(view.container.querySelector("img.t-slide")).toHaveAttribute(
+      "src",
+      "/slides/pap-cervical.jpg"
+    );
+    await user.type(ref, "scan 9{enter}");
+    expect(onScan).toHaveBeenCalledTimes(1);
+  });
+
   it("switches and remembers the theme", async () => {
     await run("themes set ubuntu");
     expect(screen.getByTestId("terminal-wrapper").dataset.theme).toBe("ubuntu");

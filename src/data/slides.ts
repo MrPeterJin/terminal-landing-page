@@ -1,0 +1,45 @@
+// Public-domain (CC0) micrographs by Mikael Häggström, M.D., via Wikimedia
+// Commons. They illustrate the scanner; they are not research data.
+export const slides = [
+  {
+    file: "he-endometrium",
+    stain: "H&E",
+    type: "Histology",
+    name: "Endometrial adenocarcinoma",
+    source:
+      "Histopathology_of_endometrial_adenocarcinoma,_endometrioid_type.jpg",
+  },
+  {
+    file: "pap-cervical",
+    stain: "Pap",
+    type: "Cytology",
+    name: "Cervical squamous metaplasia",
+    source: "Cytology_of_squamous_metaplasia.jpg",
+  },
+  {
+    file: "he-prostate",
+    stain: "H&E",
+    type: "Histology",
+    name: "Prostate adenocarcinoma",
+    source:
+      "Histopathology_of_prostate_adenocarcinoma_involving_adipose_tissue.jpg",
+  },
+  {
+    file: "pap-endocervical",
+    stain: "Pap",
+    type: "Cytology",
+    name: "Endocervical cells",
+    source: "Endocervical_cells_on_Pap_test.jpg",
+  },
+  {
+    file: "ihc-cd10-tonsil",
+    stain: "IHC",
+    type: "Histology",
+    name: "CD10 in normal tonsil",
+    source: "Immunohistochemistry_of_CD10_in_normal_tonsil.jpg",
+  },
+];
+
+export const slideImage = (file: string) => `/slides/${file}.jpg`;
+export const slideSource = (source: string) =>
+  `https://commons.wikimedia.org/wiki/File:${source}`;

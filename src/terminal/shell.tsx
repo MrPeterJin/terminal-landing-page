@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import { education, profile, projects, socials } from "../data/profile";
+import { slideImage, slides, slideSource } from "../data/slides";
 import { themes } from "./themes";
 import Welcome from "./Welcome";
 
@@ -9,6 +10,7 @@ export type ShellContext = {
   theme: string;
   setTheme: (name: string) => void;
   open: (url: string) => void;
+  scan: (index: number) => boolean;
 };
 
 export type Result = {
@@ -37,6 +39,7 @@ export const commandHelp: Record<string, string> = {
   neofetch: "system information",
   open: "open a link, project or social",
   projects: "my platforms and research",
+  scan: "scan a pathology slide",
   pwd: "print current working directory",
   socials: "check out my social accounts",
   themes: "check available themes",
@@ -158,6 +161,23 @@ const Help = () => (
     <p className="t-dim">
       Tab complete · → accept suggestion · ↑↓ history · Ctrl+C cancel · Ctrl+L
       clear
+    </p>
+  </div>
+);
+
+const SlideList = () => (
+  <div data-testid="scan">
+    {slides.map((s, i) => (
+      <div key={s.file} className="t-row">
+        <span className="t-primary">
+          {i + 1}. {s.stain} {s.type.toLowerCase()}
+        </span>
+        <span className="t-dim">{s.name}</span>
+      </div>
+    ))}
+    <p className="t-dim">
+      Usage: scan &lt;no.&gt; · CC0 images by Mikael Häggström, Wikimedia
+      Commons
     </p>
   </div>
 );
@@ -320,6 +340,27 @@ export const execute = (line: string, ctx: ShellContext): Result => {
       ctx.setTheme(name);
       return ok();
     }
+    case "scan": {
+      if (!args.length) return ok(<SlideList />);
+      const n = Number(args[0]);
+      const slide = slides[n - 1];
+      if (args.length > 1 || !slide) return usage(cmd, "scan <no.>");
+      const onDesk = ctx.scan(n - 1);
+      return ok(
+        <div>
+          <p>
+            {onDesk ? "Loading on the scanner (Esc to watch): " : ""}
+            <b className="t-primary">{slide.stain}</b> {slide.name}
+          </p>
+          <img
+            className="t-slide"
+            src={slideImage(slide.file)}
+            alt={`${slide.stain} micrograph: ${slide.name}`}
+          />
+          <Link url={slideSource(slide.source)}>CC0 source</Link>
+        </div>
+      );
+    }
     case "ls": {
       const target = resolvePath(
         ctx.cwd,
@@ -438,6 +479,8 @@ export const complete = (line: string, cwd: string): string[] => {
       ...socials.map(s => s.title.toLowerCase()),
     ];
   else if (cmd === "which") pool = commandNames;
+  else if (cmd === "scan" && words.length === 2)
+    pool = slides.map((_, i) => String(i + 1));
   else if (["cd", "ls", "cat"].includes(cmd)) {
     const slash = word.lastIndexOf("/") + 1;
     const base = word.slice(0, slash);

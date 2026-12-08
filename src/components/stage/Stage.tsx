@@ -56,6 +56,11 @@ const Stage = () => {
     return el;
   });
   const terminal = useRef<TerminalHandle>(null);
+  const scanRef = useRef<((index: number) => void) | null>(null);
+  const onScan = useCallback((index: number) => {
+    scanRef.current?.(index);
+    return !!scanRef.current;
+  }, []);
   const [supported, setSupported] = useState(hasWebGL);
   const roomy = useMedia(wide);
   const three = supported && roomy;
@@ -79,12 +84,17 @@ const Stage = () => {
       <header className={`opening${zoom ? " is-hidden" : ""}`}>
         <h1>{profile.name}</h1>
         <p>{profile.headline}</p>
-        {three && <p className="opening-hint">Click the monitor to zoom in</p>}
+        {three && (
+          <p className="opening-hint">
+            Click the monitor to zoom in · click a slide to scan it
+          </p>
+        )}
       </header>
       {three ? (
         <Suspense fallback={<div className="desk" />}>
           <Desk3D
             content={content}
+            scanRef={scanRef}
             zoom={zoom}
             onToggleZoom={toggleZoom}
             onKey={onKey}
@@ -95,7 +105,7 @@ const Stage = () => {
       ) : (
         <Flat content={content} onReady={onReady} />
       )}
-      {createPortal(<Terminal ref={terminal} />, content)}
+      {createPortal(<Terminal ref={terminal} onScan={onScan} />, content)}
     </main>
   );
 };
