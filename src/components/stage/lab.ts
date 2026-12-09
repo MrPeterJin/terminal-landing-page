@@ -1,9 +1,8 @@
 // The room around the desk: a lab bench against a wall, a window with blinds,
-// a shelf of reagent bottles, a pinboard and a few personal things. All
+// a shelf of reagent bottles, a pinboard of papers and a few personal things. All
 // original, built from primitives and canvas textures.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { slideImage, slides } from "../../data/slides";
 import { projects } from "../../data/profile";
 
 export const WALL_Z = -4.6;
@@ -473,40 +472,16 @@ export const createLab = () => {
     bx += t + 0.02;
   });
 
-  /* ---- pinboard: first pages of my papers, notes and a calendar ---- */
+  /* ---- pinboard: my papers, printed as on academic.peterkam.top ---- */
   const BW = 7.0;
   const BH = 3.5;
   const CW = 2048;
   const CH = 1024;
-  const pinned = projects.filter(p => p.kind === "Research").slice(0, 5);
-  const pin = canvasTexture(CW, CH, () => undefined);
   const SANS = "-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif";
-  /** fills text across lines; returns the y below it */
-  const wrap = (
-    cx: CanvasRenderingContext2D,
-    text: string,
-    x: number,
-    y: number,
-    width: number,
-    lineHeight: number,
-    max: number
-  ) => {
-    const words = text.split(" ");
-    let line = "";
-    let n = 0;
-    for (const word of words) {
-      const next = line ? `${line} ${word}` : word;
-      if (cx.measureText(next).width > width && line) {
-        cx.fillText(n === max - 1 ? `${line}…` : line, x, y);
-        y += lineHeight;
-        if (++n === max) return y;
-        line = word;
-      } else line = next;
-    }
-    if (line) cx.fillText(line, x, y);
-    return y + lineHeight;
-  };
-  const drawBoard = (images: HTMLImageElement[]) => {
+  const pinned = projects.filter(p => p.poster).slice(0, 5);
+  const posters: (HTMLImageElement | undefined)[] = [];
+  const pin = canvasTexture(CW, CH, () => undefined);
+  const drawBoard = () => {
     const c = pin.c;
     const rand = seeded(7);
     c.fillStyle = "#c79d6c";
@@ -516,6 +491,7 @@ export const createLab = () => {
         rand() > 0.5 ? "rgba(90,55,20,0.16)" : "rgba(255,235,200,0.14)";
       c.fillRect(rand() * CW, rand() * CH, 2 + rand() * 5, 2 + rand() * 5);
     }
+    /** a sheet pinned at its top centre, drawn by `fill` in its own frame */
     const sheet = (
       x: number,
       y: number,
@@ -524,191 +500,120 @@ export const createLab = () => {
       angle: number,
       color: string,
       fill: (c: CanvasRenderingContext2D) => void,
-      pinColor = "#d24b4b"
+      pinColor: string
     ) => {
       c.save();
       c.translate(x + w / 2, y + h / 2);
       c.rotate(angle);
-      c.shadowColor = "rgba(40,20,0,0.35)";
-      c.shadowBlur = 18;
-      c.shadowOffsetY = 7;
+      c.shadowColor = "rgba(40,20,0,0.32)";
+      c.shadowBlur = 22;
+      c.shadowOffsetY = 8;
       c.fillStyle = color;
       c.fillRect(-w / 2, -h / 2, w, h);
       c.shadowColor = "transparent";
       c.translate(-w / 2, -h / 2);
       fill(c);
+      c.shadowColor = "rgba(0,0,0,0.35)";
+      c.shadowBlur = 6;
+      c.shadowOffsetY = 3;
       c.fillStyle = pinColor;
       c.beginPath();
-      c.arc(w / 2, 24, 15, 0, Math.PI * 2);
+      c.arc(w / 2, 16, 15, 0, Math.PI * 2);
       c.fill();
+      c.shadowColor = "transparent";
       c.fillStyle = "rgba(255,255,255,0.55)";
       c.beginPath();
-      c.arc(w / 2 - 5, 19, 5, 0, Math.PI * 2);
+      c.arc(w / 2 - 5, 11, 5, 0, Math.PI * 2);
       c.fill();
       c.restore();
     };
-    const lines = (
-      cx: CanvasRenderingContext2D,
-      x: number,
-      y: number,
-      w: number,
-      n: number,
-      gap = 22
-    ) => {
-      cx.fillStyle = "#c3c6cd";
-      for (let i = 0; i < n; i++)
-        cx.fillRect(x, y + i * gap, w * (i % 4 === 3 ? 0.55 : 1), 8);
-    };
 
-    // the first page of each paper
+    // prints of each paper's card, three by two, with a note in the last spot
     const PINS = ["#d24b4b", "#3b6fd6", "#2f8f5b", "#e0a030", "#7a4fc4"];
-    const W = 352;
+    const W = 600;
+    const H = 375;
+    const M = 12; // white border of the print
+    const spot = (i: number) => ({
+      x: 42 + (i % 3) * (W + M * 2 + 48),
+      y: 58 + Math.floor(i / 3) * (H + M * 2 + 92),
+      angle: [-0.02, 0.012, -0.008, 0.016, -0.014, 0.01][i],
+    });
+    // the bottom-left spot sits behind the monitor: the note goes there
+    const PAPER_SPOTS = [0, 1, 2, 4, 5];
     pinned.forEach((paper, i) => {
-      const x = 44 + i * (W + 46);
-      const y = i % 2 ? 66 : 40;
+      const { x, y, angle } = spot(PAPER_SPOTS[i]);
       sheet(
         x,
         y,
-        W,
-        600,
-        ((i * 37) % 7) / 100 - 0.03,
+        W + M * 2,
+        H + M * 2,
+        angle,
         "#fdfdfb",
         cx => {
-          const pad = 30;
-          cx.fillStyle = "#6e7480";
-          cx.font = `700 19px ${SANS}`;
-          wrap(cx, paper.venue.toUpperCase(), pad, 72, W - pad * 2, 24, 2);
-          cx.fillStyle = "#17191f";
-          cx.font = `800 54px ${SANS}`;
-          let ty = wrap(cx, paper.title, pad, 156, W - pad * 2, 58, 2);
-          cx.fillStyle = "#3e434d";
-          cx.font = `500 21px ${SANS}`;
-          ty = wrap(cx, paper.desc, pad, ty + 6, W - pad * 2, 28, 3);
-          const img = images[i % Math.max(images.length, 1)];
-          const fy = Math.max(ty + 8, 330);
-          if (img) {
-            const fw = W - pad * 2;
-            cx.drawImage(img, pad, fy, fw / 2 - 6, 118);
-            const other = images[(i + 2) % images.length];
-            if (other)
-              cx.drawImage(other, pad + fw / 2 + 6, fy, fw / 2 - 6, 118);
+          const img = posters[i];
+          if (img) cx.drawImage(img, M, M, W, H);
+          else {
+            cx.fillStyle = "#e9e6df";
+            cx.fillRect(M, M, W, H);
+            cx.fillStyle = "#17191f";
+            cx.font = `700 56px ${SANS}`;
+            cx.fillText(paper.title, M + 36, M + 110, W - 72);
           }
-          lines(cx, pad, fy + 142, W - pad * 2, 5);
         },
         PINS[i % PINS.length]
       );
     });
-
-    // notes and a calendar along the bottom
+    const { x, y } = spot(3);
     sheet(
-      70,
-      740,
-      240,
-      230,
-      -0.06,
+      x + 40,
+      y + 20,
+      280,
+      260,
+      -0.05,
       "#ffe27a",
       cx => {
         cx.fillStyle = "#3b3520";
-        cx.font = `600 30px ${SANS}`;
-        cx.fillText("rebuttal", 26, 78);
-        lines(cx, 26, 110, 186, 4, 26);
+        cx.font = `600 34px ${SANS}`;
+        cx.fillText("camera-ready", 28, 86);
+        cx.fillStyle = "#cbb75a";
+        for (let i = 0; i < 4; i++)
+          cx.fillRect(28, 120 + i * 30, i === 3 ? 120 : 220, 8);
       },
       "#2f8f5b"
     );
     sheet(
-      360,
-      760,
-      240,
-      220,
-      0.05,
-      "#ffb3c7",
-      cx => {
-        cx.fillStyle = "#4a2230";
-        cx.font = `600 30px ${SANS}`;
-        cx.fillText("scan batch 3", 26, 78);
-        lines(cx, 26, 110, 186, 3, 26);
-      },
-      "#3b6fd6"
-    );
-    sheet(
-      660,
-      730,
-      520,
-      260,
-      0.02,
-      "#fdfdfb",
-      cx => {
-        cx.strokeStyle = "#3b3f48";
-        cx.lineWidth = 4;
-        cx.beginPath();
-        cx.moveTo(50, 50);
-        cx.lineTo(50, 220);
-        cx.lineTo(490, 220);
-        cx.stroke();
-        const curve = (color: string, k: number) => {
-          cx.strokeStyle = color;
-          cx.lineWidth = 7;
-          cx.beginPath();
-          for (let i = 0; i <= 24; i++) {
-            const t = i / 24;
-            const y = 214 - 150 * (1 - Math.exp(-t * k));
-            i ? cx.lineTo(56 + t * 420, y) : cx.moveTo(56 + t * 420, y);
-          }
-          cx.stroke();
-        };
-        curve("#4a3aa0", 4.5);
-        curve("#d4467c", 2.6);
-        curve("#9aa1ad", 1.4);
-      },
-      "#e0a030"
-    );
-    sheet(
-      1240,
-      720,
+      x + 350,
+      y + 40,
+      270,
       300,
-      280,
-      -0.03,
-      "#fdfdfb",
-      cx => {
-        cx.fillStyle = "#d4467c";
-        cx.fillRect(0, 0, 300, 64);
-        cx.fillStyle = "#c9ccd3";
-        for (let r = 0; r < 5; r++)
-          for (let k = 0; k < 7; k++)
-            cx.fillRect(22 + k * 38, 86 + r * 36, 24, 18);
-        cx.strokeStyle = "#d4467c";
-        cx.lineWidth = 5;
-        cx.beginPath();
-        cx.arc(22 + 4 * 38 + 12, 86 + 3 * 36 + 9, 24, 0, Math.PI * 2);
-        cx.stroke();
-      },
-      "#2f8f5b"
-    );
-    sheet(
-      1600,
-      740,
-      380,
-      250,
       0.04,
       "#fdfdfb",
       cx => {
-        if (images[0]) cx.drawImage(images[0], 18, 18, 344, 214);
+        cx.fillStyle = "#d4467c";
+        cx.fillRect(0, 0, 270, 64);
+        cx.fillStyle = "#c9ccd3";
+        for (let r = 0; r < 5; r++)
+          for (let k = 0; k < 7; k++)
+            cx.fillRect(20 + k * 35, 90 + r * 40, 22, 20);
+        cx.strokeStyle = "#d4467c";
+        cx.lineWidth = 5;
+        cx.beginPath();
+        cx.arc(20 + 4 * 35 + 11, 90 + 3 * 40 + 10, 24, 0, Math.PI * 2);
+        cx.stroke();
       },
-      "#7a4fc4"
+      "#3b6fd6"
     );
     pin.texture.needsUpdate = true;
   };
-  const loaded: HTMLImageElement[] = [];
-  let pending = slides.length;
-  slides.forEach((s, i) => {
+  pinned.forEach((paper, i) => {
     const img = new Image();
-    img.onload = img.onerror = () => {
-      if (img.naturalWidth) loaded[i] = img;
-      if (--pending === 0) drawBoard(loaded.filter(Boolean));
+    img.onload = () => {
+      posters[i] = img;
+      drawBoard();
     };
-    img.src = slideImage(s.file);
+    img.src = paper.poster!;
   });
-  drawBoard([]);
+  drawBoard();
   const board = new THREE.Group();
   put(board, 8.9, 6.75, WALL_Z + 0.08);
   put(box(BW + 0.24, BH + 0.24, 0.14, 0.05, alu), 0, 0, 0, board);

@@ -22,6 +22,7 @@ export default defineConfig({
           "favicon-*.png",
           "avatar.jpg",
           "hkust-view.jpg",
+          "papers/*.jpg",
           "site.webmanifest",
         ],
         navigateFallback: null,

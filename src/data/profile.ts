@@ -42,6 +42,9 @@ export type Project = {
   desc: string;
   /** a one-line description for readers outside computer science */
   plain?: string;
+  /** figure pinned on the lab's board: the paper's cover or showcase card,
+   * from academic.peterkam.top */
+  poster?: string;
   links: { label: string; url: string }[];
 };
 
@@ -96,6 +99,7 @@ export const projects: Project[] = [
   {
     id: 4,
     slug: "deepplaque",
+    poster: "/papers/deepplaque-cover.jpg",
     title: "DeepPlaque",
     kind: "Research",
     venue: "EMBO Molecular Medicine · 2026 · cover",
@@ -108,6 +112,7 @@ export const projects: Project[] = [
   {
     id: 5,
     slug: "pathlupi",
+    poster: "/papers/pathlupi.jpg",
     title: "PathLUPI",
     kind: "Research",
     venue: "Nature Communications · 2026",
@@ -117,6 +122,7 @@ export const projects: Project[] = [
   {
     id: 6,
     slug: "smart-ccs",
+    poster: "/papers/smart-ccs.jpg",
     title: "Smart-CCS",
     kind: "Research",
     venue: "arXiv preprint · 2025",
@@ -135,6 +141,7 @@ export const projects: Project[] = [
   {
     id: 8,
     slug: "label-efficient",
+    poster: "/papers/label-efficient.jpg",
     title: "Learning with Less Supervision",
     kind: "Research",
     venue: "Medical Image Analysis · 2026",
@@ -144,6 +151,7 @@ export const projects: Project[] = [
   {
     id: 9,
     slug: "hmil",
+    poster: "/papers/hmil.jpg",
     title: "HMIL",
     kind: "Research",
     venue: "IEEE TMI · 2024",
