@@ -1,5 +1,6 @@
-// The 3D desk: an original display, mechanical keyboard and mouse built from
-// primitives. The screen is real DOM (CSS3D), so the terminal stays live.
+// The 3D lab desk: an original display, mechanical keyboard, mouse, tablet
+// and slide scanner, built from primitives. The two screens are real DOM
+// (CSS3D), so the terminal and the profile app on them stay live.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -8,6 +9,8 @@ import {
   CSS3DRenderer,
 } from "three/examples/jsm/renderers/CSS3DRenderer.js";
 import { createScanner } from "./scanner";
+import { createLab } from "./lab";
+import { createTablet, TABLET_PX, TABLET_TILT } from "./tablet";
 
 export const SCREEN = { width: 1040, height: 624 };
 const PX = 0.01; // world units per screen pixel
@@ -15,9 +18,12 @@ const SW = SCREEN.width * PX;
 const SH = SCREEN.height * PX;
 const SCREEN_Y = 4.6;
 
+/** where the camera is: the whole lab, or close up on one of the devices */
+export type View = "lab" | "desktop" | "tablet";
+
 export type Desk = {
   scan: (index: number) => void;
-  setZoom: (zoom: boolean) => void;
+  setView: (view: View) => void;
   dispose: () => void;
 };
 
@@ -105,28 +111,51 @@ const canvasTexture = (
 
 export const createDesk = (
   host: HTMLElement,
-  screen: HTMLElement,
-  onKey: (key: string) => void,
-  onToggleZoom: () => void
+  screens: { monitor: HTMLElement; tablet: HTMLElement },
+  handlers: { onKey: (key: string) => void; onPick: (view: View) => void }
 ): Desk => {
+  const { monitor: screen, tablet: pad } = screens;
+  const { onKey, onPick } = handlers;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.className = "desk-gl";
   const css = new CSS3DRenderer();
   css.domElement.className = "desk-css";
   host.append(renderer.domElement, css.domElement);
 
   const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xe9e5de);
   const cssScene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(28, 1, 0.5, 200);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   const env = pmrem.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = env.texture;
-  const sun = new THREE.DirectionalLight(0xffffff, 1.4);
-  sun.position.set(-6, 12, 10);
+  scene.environmentIntensity = 0.75;
+  scene.add(new THREE.HemisphereLight(0xfffaf0, 0xd9d2c6, 0.55));
+  // daylight from the window on the left
+  const sun = new THREE.DirectionalLight(0xfff4e2, 1.9);
+  sun.position.set(-14, 17, 12);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {
+    left: -19,
+    right: 19,
+    top: 14,
+    bottom: -10,
+    near: 1,
+    far: 60,
+  });
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.03;
+  sun.shadow.radius = 4;
   scene.add(sun);
+
+  scene.add(createLab().group);
 
   const alu = new THREE.MeshStandardMaterial({
     color: 0xc9ced6,
@@ -148,6 +177,8 @@ export const createDesk = (
     metalness: 0.1,
     roughness: 0.55,
   });
+  const devices = new THREE.Group();
+  scene.add(devices);
 
   /* ---- display ---- */
   const display = new THREE.Group();
@@ -162,12 +193,33 @@ export const createDesk = (
   neck.position.set(0, (SCREEN_Y - 0.5) / 2, -0.85);
   const foot = box(4.2, 0.16, 2.3, 0.07, alu);
   foot.position.set(0, 0.08, -0.5);
-  scene.add(display, neck, foot);
+  devices.add(display, neck, foot);
 
   const object = new CSS3DObject(screen);
   object.scale.setScalar(PX);
   object.position.set(0, SCREEN_Y, 0.001);
   cssScene.add(object);
+
+  /* ---- tablet on its stand, left of the display ---- */
+  const tablet = createTablet();
+  const TABLET_YAW = 0.34;
+  tablet.group.position.set(-9.1, 0, 0.9);
+  tablet.group.rotation.y = TABLET_YAW;
+  scene.add(tablet.group);
+  tablet.group.updateMatrixWorld(true);
+  const padObject = new CSS3DObject(pad);
+  tablet.anchor.getWorldPosition(padObject.position);
+  tablet.anchor.getWorldQuaternion(padObject.quaternion);
+  padObject.scale.setScalar(TABLET_PX);
+  cssScene.add(padObject);
+  // aim a little below the middle of the tablet, so it sits above the switcher
+  const padCentre = padObject.position
+    .clone()
+    .add(
+      new THREE.Vector3(0, -0.07 * tablet.size.height, 0).applyQuaternion(
+        padObject.quaternion
+      )
+    );
 
   /* ---- keyboard ---- */
   const U = 0.52;
@@ -223,7 +275,7 @@ export const createDesk = (
       x += w * U;
     });
   });
-  scene.add(board);
+  devices.add(board);
 
   /* ---- mouse ---- */
   const mouse = new THREE.Group();
@@ -236,13 +288,30 @@ export const createDesk = (
   wheel.position.set(0, 0.37, -0.36);
   mouse.add(shell, wheel);
   mouse.position.set(4.7, 0.04, 2.5);
-  scene.add(mouse);
+  devices.add(mouse);
 
-  /* ---- soft contact shadows ---- */
+  /* ---- slide scanner ---- */
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const scanner = createScanner(still);
+  scanner.group.position.set(8.3, 0, 0.3);
+  scanner.group.rotation.y = -0.3;
+  devices.add(scanner.group);
+
+  devices.traverse(o => {
+    if (
+      o instanceof THREE.Mesh &&
+      !(o.material instanceof THREE.MeshBasicMaterial)
+    ) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+
+  /* ---- soft contact shadows, under the real ones ---- */
   const shadowMap = canvasTexture(256, 256, c => {
     const g = c.createRadialGradient(128, 128, 20, 128, 128, 128);
-    g.addColorStop(0, "rgba(20,30,50,0.42)");
-    g.addColorStop(1, "rgba(20,30,50,0)");
+    g.addColorStop(0, "rgba(40,30,20,0.28)");
+    g.addColorStop(1, "rgba(40,30,20,0)");
     c.fillStyle = g;
     c.fillRect(0, 0, 256, 256);
   });
@@ -256,39 +325,34 @@ export const createDesk = (
       })
     );
     m.rotation.x = -Math.PI / 2;
-    m.position.set(x, 0, z);
+    m.position.set(x, 0.01, z);
     scene.add(m);
   };
   shadow(7, 4.4, 0, -0.4);
   shadow(11, 4.8, -0.55, 2.6);
   shadow(1.9, 2.5, 4.7, 2.5);
-
-  /* ---- slide scanner ---- */
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const scanner = createScanner(still);
-  scanner.group.position.set(8.3, 0, 0.3);
-  scanner.group.rotation.y = -0.3;
-  scene.add(scanner.group);
   shadow(7.4, 5.8, 8.3, 0.1);
   shadow(4.8, 1.8, 7.6, 2.75);
+  shadow(4.6, 4, -9.1, 0.4);
 
   /* ---- camera ---- */
-  // the desk view is centred between the monitor and the scanner
-  const MIDDLE = 2.75;
+  // the lab view frames the tablet, display and scanner together
+  const LAB = { x: -0.4, y: 4.1, width: 27, minDist: 28 };
   let width = 1;
   let height = 1;
-  let zoomed = false;
-  // where a press on the monitor began, to tell a click from a drag
-  let tap: { x: number; y: number } | null = null;
+  let current: View = "lab";
+  // where a press began and what a click there would show
+  let tap: { x: number; y: number; view: View } | null = null;
+  // a press that only brought the tablet close; its click must not reach the app
+  let swallow = false;
   const pointer = new THREE.Vector2();
-  const drag = { yaw: 0, pitch: 0, active: false, x: 0, y: 0, moved: 0 };
+  const drag = { yaw: 0, pitch: 0, active: false, x: 0, y: 0 };
   // start off-axis and ease in
   const view = {
-    x: MIDDLE,
+    target: new THREE.Vector3(LAB.x, LAB.y, 0),
     yaw: still ? 0 : -0.55,
     pitch: still ? 0.2 : 0.36,
-    dist: still ? 25.6 : 42,
-    y: 4.7,
+    dist: still ? LAB.minDist : 44,
   };
   let overScreen = false;
 
@@ -311,7 +375,7 @@ export const createDesk = (
 
   /* ---- input ---- */
   const ray = new THREE.Raycaster();
-  const aim = (e: PointerEvent) => {
+  const aim = (e: PointerEvent | MouseEvent) => {
     const r = host.getBoundingClientRect();
     ray.setFromCamera(
       new THREE.Vector2(
@@ -321,6 +385,7 @@ export const createDesk = (
       camera
     );
   };
+  const inside = (e: Event, el: HTMLElement) => el.contains(e.target as Node);
   const hit = (e: PointerEvent) => {
     aim(e);
     const found = ray.intersectObjects(
@@ -331,71 +396,93 @@ export const createDesk = (
   };
   /** the scanner part under the pointer: a slide, or the body */
   const onScanner = (e: PointerEvent) => {
-    if (screen.contains(e.target as Node)) return undefined;
     aim(e);
     let found: THREE.Object3D | null =
       ray.intersectObjects(scanner.targets, true)[0]?.object ?? null;
     while (found && !scanner.targets.includes(found)) found = found.parent;
     return found ?? undefined;
   };
-  const onMonitor = (e: PointerEvent) => {
-    if (screen.contains(e.target as Node)) return true;
+  /** the device under the pointer, by its screen or its body */
+  const deviceAt = (e: PointerEvent): View | null => {
+    if (inside(e, screen)) return "desktop";
+    if (inside(e, pad)) return "tablet";
     aim(e);
-    return ray.intersectObjects([body, back], false).length > 0;
+    const found = ray.intersectObjects([body, back, ...tablet.parts], false)[0];
+    if (!found) return null;
+    return tablet.parts.includes(found.object) ? "tablet" : "desktop";
   };
   const press = (key: KeyCap, down: boolean) => (key.down = down);
 
   const onDown = (e: PointerEvent) => {
     tap = null;
     if (e.button !== 0) return;
-    if (screen.contains(e.target as Node)) {
-      // links keep their own click
-      if (!(e.target as Element).closest("a"))
-        tap = { x: e.clientX, y: e.clientY };
+    const at = { x: e.clientX, y: e.clientY };
+    if (inside(e, pad)) {
+      // from afar, a press on the tablet only brings it close
+      if (current !== "tablet") {
+        e.preventDefault();
+        swallow = true;
+        tap = { ...at, view: "tablet" };
+      }
       return;
     }
-    const key = hit(e);
+    if (inside(e, screen)) {
+      // links keep their own click; up close the terminal is just used
+      if (current !== "desktop" && !(e.target as Element).closest("a"))
+        tap = { ...at, view: "desktop" };
+      return;
+    }
+    e.preventDefault(); // clicks around the desk keep the focus where it is
+    const key = current !== "tablet" ? hit(e) : undefined;
     if (key) {
-      e.preventDefault(); // keep the terminal focused
       press(key, true);
       setTimeout(() => press(key, false), 110);
       if (key.send) onKey(key.send);
       return;
     }
-    e.preventDefault(); // clicks around the desk keep the terminal focused
     const part = onScanner(e);
     if (part) return scanner.click(part);
-    if (onMonitor(e)) tap = { x: e.clientX, y: e.clientY };
-    Object.assign(drag, { active: true, x: e.clientX, y: e.clientY, moved: 0 });
+    const device = deviceAt(e);
+    if (device && device !== current) tap = { ...at, view: device };
+    else if (!device && current !== "lab") tap = { ...at, view: "lab" };
+    if (current === "lab")
+      Object.assign(drag, { active: true, x: e.clientX, y: e.clientY });
   };
   const onMove = (e: PointerEvent) => {
     pointer.set(
       (e.clientX / window.innerWidth) * 2 - 1,
       (e.clientY / window.innerHeight) * 2 - 1
     );
-    overScreen = screen.contains(e.target as Node);
+    overScreen = inside(e, screen) || inside(e, pad);
     if (drag.active) {
       drag.yaw = THREE.MathUtils.clamp(
         drag.yaw - (e.clientX - drag.x) * 0.004,
-        -0.7,
-        0.7
+        -0.6,
+        0.6
       );
       drag.pitch = THREE.MathUtils.clamp(
         drag.pitch + (e.clientY - drag.y) * 0.003,
         -0.08,
-        0.45
+        0.4
       );
       drag.x = e.clientX;
       drag.y = e.clientY;
-    } else if (host.contains(e.target as Node)) {
-      host.dataset.over = onMonitor(e) ? "monitor" : "";
-      host.style.cursor =
-        !overScreen && (hit(e) || onScanner(e))
-          ? "pointer"
-          : overScreen
-          ? "auto"
-          : "grab";
+      return;
     }
+    if (!host.contains(e.target as Node)) return;
+    const device = deviceAt(e);
+    host.style.cursor =
+      device === current
+        ? ""
+        : device
+        ? "zoom-in"
+        : current === "lab"
+        ? hit(e) || onScanner(e)
+          ? "pointer"
+          : "grab"
+        : current === "desktop" && hit(e)
+        ? "pointer"
+        : "zoom-out";
   };
   const onUp = (e: PointerEvent) => {
     drag.active = false;
@@ -404,7 +491,13 @@ export const createDesk = (
     if (!start || e.type !== "pointerup") return;
     const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
     // dragging to look around or to select text is not a click
-    if (moved < 6 && !window.getSelection()?.toString()) onToggleZoom();
+    if (moved < 6 && !window.getSelection()?.toString()) onPick(start.view);
+  };
+  const onClick = (e: MouseEvent) => {
+    if (!swallow) return;
+    swallow = false;
+    e.preventDefault();
+    e.stopPropagation();
   };
   const onKeyboard = (e: KeyboardEvent) => {
     const key = keys.find(k => k.code === e.code);
@@ -412,11 +505,13 @@ export const createDesk = (
   };
   const onBlur = () => keys.forEach(k => press(k, false));
   const onDouble = (e: MouseEvent) => {
-    if (!screen.contains(e.target as Node)) drag.yaw = drag.pitch = 0;
+    if (current === "lab" && !inside(e, screen) && !inside(e, pad))
+      drag.yaw = drag.pitch = 0;
   };
 
   host.addEventListener("pointerdown", onDown);
   host.addEventListener("dblclick", onDouble);
+  pad.addEventListener("click", onClick, true);
   window.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onUp);
   window.addEventListener("pointercancel", onUp);
@@ -427,33 +522,41 @@ export const createDesk = (
   /* ---- loop (paused while the desk is off screen) ---- */
   const clock = new THREE.Clock();
   let calm = pointer.clone();
+  const goal = { target: new THREE.Vector3(), yaw: 0, pitch: 0, dist: 0 };
+  const aimAt = () => {
+    if (current === "desktop") {
+      // room below for the switcher
+      goal.target.set(0, SCREEN_Y - SH * 0.07, 0);
+      goal.yaw = goal.pitch = 0;
+      goal.dist = fit(SW / 0.92, SH / 0.76);
+    } else if (current === "tablet") {
+      goal.target.copy(padCentre);
+      goal.yaw = TABLET_YAW;
+      goal.pitch = TABLET_TILT;
+      goal.dist = fit(tablet.size.width / 0.88, tablet.size.height / 0.76);
+    } else {
+      goal.target.set(LAB.x, LAB.y, 0);
+      goal.yaw = drag.yaw + calm.x * 0.08;
+      goal.pitch = 0.2 + drag.pitch + calm.y * 0.03;
+      goal.dist = Math.max(LAB.minDist, fit(LAB.width, 0));
+    }
+  };
   const frame = () => {
     const dt = Math.min(clock.getDelta(), 0.05);
-    const ease = still ? 1 : 1 - Math.exp(-dt * 4.5);
-    // hold the view steady while the visitor is using the screen
+    const ease = still ? 1 : 1 - Math.exp(-dt * 4);
+    // hold the view steady while the visitor is using a screen
     if (!overScreen && !still) calm = calm.lerp(pointer, ease);
-
-    const goal = zoomed
-      ? { x: 0, yaw: 0, pitch: 0, dist: fit(SW / 0.94, SH / 0.9), y: SCREEN_Y }
-      : {
-          x: MIDDLE,
-          yaw: drag.yaw + calm.x * 0.09,
-          pitch: 0.2 + drag.pitch + calm.y * 0.035,
-          // leaves the top of the page free for the opening text
-          dist: Math.max(25.6, fit(17.4, 0)),
-          y: 4.7,
-        };
-    view.x += (goal.x - view.x) * ease;
+    aimAt();
+    view.target.lerp(goal.target, ease);
     view.yaw += (goal.yaw - view.yaw) * ease;
     view.pitch += (goal.pitch - view.pitch) * ease;
     view.dist += (goal.dist - view.dist) * ease;
-    view.y += (goal.y - view.y) * ease;
     camera.position.set(
-      view.x + Math.sin(view.yaw) * Math.cos(view.pitch) * view.dist,
-      view.y + Math.sin(view.pitch) * view.dist,
-      Math.cos(view.yaw) * Math.cos(view.pitch) * view.dist
+      view.target.x + Math.sin(view.yaw) * Math.cos(view.pitch) * view.dist,
+      view.target.y + Math.sin(view.pitch) * view.dist,
+      view.target.z + Math.cos(view.yaw) * Math.cos(view.pitch) * view.dist
     );
-    camera.lookAt(view.x, view.y, 0);
+    camera.lookAt(view.target);
     scanner.update(dt);
 
     keys.forEach(k => {
@@ -466,7 +569,7 @@ export const createDesk = (
     renderer.render(scene, camera);
     css.render(cssScene, camera);
   };
-  frame(); // attaches the screen to the page straight away
+  frame(); // attaches the screens to the page straight away
   const visible = new IntersectionObserver(entries =>
     renderer.setAnimationLoop(
       entries[entries.length - 1].isIntersecting ? frame : null
@@ -476,9 +579,10 @@ export const createDesk = (
 
   return {
     scan: scanner.load,
-    setZoom: value => {
-      zoomed = value;
-      host.dataset.zoom = String(value);
+    setView: next => {
+      current = next;
+      host.dataset.view = next;
+      if (next !== "lab") drag.yaw = drag.pitch = 0;
     },
     dispose: () => {
       renderer.setAnimationLoop(null);
@@ -486,6 +590,7 @@ export const createDesk = (
       observer.disconnect();
       host.removeEventListener("pointerdown", onDown);
       host.removeEventListener("dblclick", onDouble);
+      pad.removeEventListener("click", onClick, true);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);

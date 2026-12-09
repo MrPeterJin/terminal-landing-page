@@ -6,6 +6,8 @@ export const slides = [
     stain: "H&E",
     label: "H&E",
     type: "Histology",
+    about:
+      "Haematoxylin colours cell nuclei purple and eosin colours the rest pink: the everyday stain of pathology.",
     name: "Endometrial adenocarcinoma",
     source:
       "Histopathology_of_endometrial_adenocarcinoma,_endometrioid_type.jpg",
@@ -15,6 +17,8 @@ export const slides = [
     stain: "Pap",
     label: "Pap",
     type: "Cytology",
+    about:
+      "The Papanicolaou stain, used in cervical screening, shows cells one by one rather than as a slice of tissue.",
     name: "Cervical squamous metaplasia",
     source: "Cytology_of_squamous_metaplasia.jpg",
   },
@@ -23,6 +27,8 @@ export const slides = [
     stain: "H&E",
     label: "H&E",
     type: "Histology",
+    about:
+      "Haematoxylin colours cell nuclei purple and eosin colours the rest pink: the everyday stain of pathology.",
     name: "Prostate adenocarcinoma",
     source:
       "Histopathology_of_prostate_adenocarcinoma_involving_adipose_tissue.jpg",
@@ -32,6 +38,8 @@ export const slides = [
     stain: "Pap",
     label: "Pap",
     type: "Cytology",
+    about:
+      "The Papanicolaou stain, used in cervical screening, shows cells one by one rather than as a slice of tissue.",
     name: "Endocervical cells",
     source: "Endocervical_cells_on_Pap_test.jpg",
   },
@@ -40,6 +48,8 @@ export const slides = [
     stain: "IHC CD10",
     label: "CD10",
     type: "Histology",
+    about:
+      "Immunohistochemistry uses an antibody to colour a single protein brown, here CD10, so particular cells stand out.",
     name: "CD10 in normal tonsil",
     source: "Immunohistochemistry_of_CD10_in_normal_tonsil.jpg",
   },

@@ -40,6 +40,8 @@ export type Project = {
   kind: "Platform" | "Research" | "Collaboration";
   venue: string;
   desc: string;
+  /** a one-line description for readers outside computer science */
+  plain?: string;
   links: { label: string; url: string }[];
 };
 
@@ -65,6 +67,8 @@ export const projects: Project[] = [
     kind: "Platform",
     venue: "pathlab.cse.ust.hk · arXiv:2606.20677",
     desc: "A workspace for computational pathology research: whole-slide exploration, dataset organization and AI-assisted experimentation. Its research agent connects questions with experiment planning, execution and evidence-linked reports.",
+    plain:
+      "A research workspace for browsing digital slides, organizing datasets and running AI experiments, with an assistant that plans the experiments and writes up the evidence.",
     links: [site("https://pathlab.cse.ust.hk/"), arxiv("2606.20677")],
   },
   {
@@ -74,6 +78,8 @@ export const projects: Project[] = [
     kind: "Platform",
     venue: "smartcyto.top",
     desc: "A web platform for AI-assisted cytology screening: whole-slide image management, analysis workflows and task tracking in one workspace.",
+    plain:
+      "AI-assisted screening of cell samples, such as cervical smears: upload the scanned slide, let the model flag cells, and review the results in one place.",
     links: [site("https://smartcyto.top/")],
   },
   {
@@ -83,6 +89,8 @@ export const projects: Project[] = [
     kind: "Platform",
     venue: "smartpathology.top",
     desc: "Foundation-model pathology analysis in one web workflow: slide management, AI inference, visualization and structured reporting.",
+    plain:
+      "Runs large pathology AI models on scanned tissue slides and turns what they find into a structured report.",
     links: [site("https://smartpathology.top/")],
   },
   {

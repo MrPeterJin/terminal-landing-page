@@ -6,10 +6,33 @@
   padding: 0;
   border: 0 solid;
 }
+:root {
+  --ink: #1c1b22;
+  --muted: #625f6b;
+  --paper: #e9e5de;
+  --glass: rgb(255 255 255 / 70%);
+  --ring: rgb(30 20 10 / 8%);
+}
 body {
-  background: #e7e7e5;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 16px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid #4a3aa0;
+  outline-offset: 2px;
+}
+
+/* ---- stage ---- */
 .stage {
   position: relative;
   height: 100vh;
@@ -32,7 +55,9 @@ body {
   pointer-events: none;
 }
 .desk-css .desk-screen,
-.desk-css .desk-screen * {
+.desk-css .desk-screen *,
+.desk-css .desk-tablet,
+.desk-css .desk-tablet * {
   pointer-events: auto;
 }
 .desk-screen {
@@ -43,69 +68,228 @@ body {
 .desk-screen .term {
   font-size: 16px;
 }
-.term-host {
+.desk-tablet {
+  overflow: hidden;
+  border-radius: 12px;
+  user-select: text;
+}
+/* from afar a device screen is something to click, not to use */
+.desk[data-view="lab"] .desk-screen *,
+.desk[data-view="lab"] .desk-tablet *,
+.desk[data-view="tablet"] .desk-screen *,
+.desk[data-view="desktop"] .desk-tablet * {
+  cursor: zoom-in !important;
+}
+.term-host,
+.profile-host {
   height: 100%;
+}
+
+/* ---- masthead ---- */
+.masthead {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 26px 34px;
+  pointer-events: none;
+  transition: opacity 0.4s, transform 0.4s;
+}
+.masthead > * {
+  pointer-events: auto;
+}
+.is-3d:not([data-view="lab"]) .masthead {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+.is-3d:not([data-view="lab"]) .masthead > * {
+  pointer-events: none;
+}
+.brand h1 {
+  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(36px, 3.6vw, 54px);
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.brand p {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.brand-break {
+  display: none;
+}
+.quick {
+  display: flex;
+  gap: 6px;
+}
+.quick a {
+  padding: 8px 15px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: 0 0 0 1px var(--ring);
+  backdrop-filter: blur(10px);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.quick a:hover {
+  background: #fff;
+}
+
+/* ---- view switcher ---- */
+.dock {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.dock > * {
+  pointer-events: auto;
+}
+.switch {
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 18px;
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: 0 12px 32px rgb(40 30 20 / 14%), 0 0 0 1px var(--ring);
+}
+.switch button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px 8px 12px;
+  border-radius: 13px;
+  color: var(--muted);
+  text-align: left;
+  white-space: nowrap;
+  transition: background 0.2s, color 0.2s;
+}
+.switch button:hover {
+  background: rgb(255 255 255 / 80%);
+  color: var(--ink);
+}
+.switch button.is-on {
+  background: var(--ink);
+  color: #fff;
+}
+.switch-title {
+  display: block;
+  font-weight: 600;
+  font-size: 14.5px;
+  line-height: 1.25;
+}
+.switch button:not(.is-on) .switch-title {
+  color: var(--ink);
+}
+.switch-note {
+  display: block;
+  font-size: 12px;
+  line-height: 1.25;
+  opacity: 0.8;
+}
+.glyph {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hint {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 45%);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* ---- flat page: phones, small windows, no WebGL ---- */
+.is-flat {
+  display: flex;
+  flex-direction: column;
+}
+.is-flat .masthead {
+  position: static;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 16px 16px 12px;
+}
+.is-flat .brand {
+  flex: 1 1 260px;
+}
+.is-flat .brand h1 {
+  font-size: 32px;
+}
+.is-flat .brand p {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.is-flat .quick {
+  display: none;
+}
+.is-flat .switch {
+  border-radius: 14px;
+  padding: 4px;
+}
+.is-flat .switch button {
+  padding: 7px 14px 7px 10px;
+  border-radius: 10px;
+  gap: 8px;
+}
+.is-flat .glyph {
+  width: 18px;
+  height: 18px;
 }
 .flat {
   flex: 1;
   min-height: 0;
-  width: 100%;
-  max-width: 1040px;
-  margin-inline: auto;
+  width: calc(100% - 24px);
+  max-width: 1120px;
+  margin: 0 auto 12px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgb(40 30 20 / 10%), 0 0 0 1px var(--ring);
 }
-.opening {
-  position: absolute;
-  inset: 6vh 16px auto;
-  z-index: 1;
-  text-align: center;
-  color: #1c1c1a;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
-  pointer-events: none;
-  transition: opacity 0.4s;
+@media (min-width: 860px) {
+  .is-flat .masthead {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 22px 0 16px;
+  }
+  .is-flat .quick {
+    display: flex;
+  }
 }
-.opening h1 {
-  font-size: clamp(22px, 4.6vh, 40px);
-  line-height: 1.2;
+@media (max-width: 420px) {
+  .brand-break {
+    display: initial;
+  }
+  .brand p [aria-hidden] {
+    display: none;
+  }
 }
-.opening p {
-  margin-top: 8px;
-  font-size: clamp(12px, 2vh, 16px);
-}
-.opening .opening-hint {
-  color: #6f6f6a;
-  font-size: 12px;
-}
-.opening.is-hidden {
-  opacity: 0;
-}
-.is-flat {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 12px;
-}
-.is-flat .opening {
-  position: static;
-}
-.is-flat .opening h1 {
-  font-size: 22px;
-}
-.is-flat .opening p {
-  margin-top: 4px;
-  font-size: 12px;
-}
-.desk[data-zoom="false"] .term,
-.desk[data-over="monitor"] {
-  cursor: zoom-in !important;
-}
-.desk[data-zoom="true"] .term,
-.desk[data-zoom="true"][data-over="monitor"] {
-  cursor: zoom-out !important;
-}
+
 @media (prefers-reduced-motion: reduce) {
-  .opening {
+  .masthead,
+  .switch button {
     transition: none;
   }
 }

@@ -4,16 +4,19 @@ This landing page is maintained by Peter Kam. It is a modification based on seve
 
 ## Features
 
-- A 3D desk (three.js) whose screen is the real, live terminal: type, click the 3D keys, drag to look around, click the monitor to zoom in and out (Esc also zooms out);
+- A 3D lab (three.js): a bench by a window, a shelf of reagent bottles, a pinboard, and three things to use. Pick **Overview**, **Browse** or **Terminal** at the bottom, or click a device to walk up to it (Esc or a click outside steps back);
+- A tablet running a plain-language profile app (`src/profile/`) for visitors outside computer science: platforms, research, contact, and a slide viewer that loads the 3D scanner. On phones and without WebGL it is the whole page, with the terminal one tap away;
+- A desktop whose screen is the real, live terminal: type, or click the 3D keys;
 - A self-contained terminal (`src/terminal/`) that behaves like zsh with a powerlevel10k prompt: syntax highlighting, autosuggestions, Tab completion, prefix history, exit status, and a small virtual filesystem (`ls`, `cd`, `cat`);
 - 6 themes (`themes set <name>`);
-- Flat terminal on phones and where WebGL2 is unavailable;
 - A slide scanner beside the PC that works through histology and cytology slides; click a slide or run `scan <no.>`
-- PWA and offline support
+- PWA and offline support. The page itself is fetched network-first, and `public/sw-refresh.js` reloads tabs left on an older version, so a deploy shows up straight away instead of a cached copy
 
 ## Editing content
 
-Projects, socials, education and bio all live in `src/data/profile.ts`.
+Projects, socials, education and bio all live in `src/data/profile.ts`, and both the tablet and the terminal read them from there. A project's `plain` text is what the tablet shows to non-specialists.
+
+The link preview is `public/peter-kam-lab-og.png` (1200×630). Social sites cache previews by URL, so give a new image a new file name.
 
 ## Slide images
 

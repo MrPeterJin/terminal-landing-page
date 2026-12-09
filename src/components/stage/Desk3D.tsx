@@ -1,23 +1,38 @@
 import { useEffect, useRef, type MutableRefObject } from "react";
-import { createDesk, SCREEN, type Desk } from "./scene";
+import { createDesk, SCREEN, type Desk, type View } from "./scene";
+import { TABLET } from "./tablet";
 
 type Props = {
   /** DOM node that holds the live terminal */
-  content: HTMLElement;
-  /** set while the scanner exists, so the terminal can drive it */
+  terminal: HTMLElement;
+  /** DOM node that holds the profile app */
+  profile: HTMLElement;
+  /** set while the scanner exists, so the screens can drive it */
   scanRef: MutableRefObject<((index: number) => void) | null>;
-  zoom: boolean;
-  onToggleZoom: () => void;
+  view: View;
+  onPick: (view: View) => void;
   onKey: (key: string) => void;
   onFail: () => void;
   onReady: () => void;
 };
 
+const surface = (
+  className: string,
+  size: { width: number; height: number }
+) => {
+  const el = document.createElement("div");
+  el.className = className;
+  el.style.width = `${size.width}px`;
+  el.style.height = `${size.height}px`;
+  return el;
+};
+
 const Desk3D = ({
-  content,
+  terminal,
+  profile,
   scanRef,
-  zoom,
-  onToggleZoom,
+  view,
+  onPick,
   onKey,
   onFail,
   onReady,
@@ -26,39 +41,44 @@ const Desk3D = ({
   const desk = useRef<Desk | null>(null);
   const keyRef = useRef(onKey);
   keyRef.current = onKey;
-  const toggleRef = useRef(onToggleZoom);
-  toggleRef.current = onToggleZoom;
+  const pickRef = useRef(onPick);
+  pickRef.current = onPick;
+  const viewRef = useRef(view);
+  viewRef.current = view;
 
   useEffect(() => {
-    const screen = document.createElement("div");
-    screen.className = "desk-screen";
-    screen.style.width = `${SCREEN.width}px`;
-    screen.style.height = `${SCREEN.height}px`;
-    screen.append(content);
+    const monitor = surface("desk-screen", SCREEN);
+    monitor.append(terminal);
+    const tablet = surface("desk-tablet", TABLET);
+    tablet.append(profile);
     try {
       desk.current = createDesk(
         host.current!,
-        screen,
-        k => keyRef.current(k),
-        () => toggleRef.current()
+        { monitor, tablet },
+        {
+          onKey: k => keyRef.current(k),
+          onPick: v => pickRef.current(v),
+        }
       );
+      desk.current.setView(viewRef.current);
       scanRef.current = desk.current.scan;
       onReady();
     } catch (error) {
-      console.warn("3D unavailable, using the flat terminal", error);
+      console.warn("3D unavailable, using the flat page", error);
       onFail();
     }
     return () => {
       scanRef.current = null;
       desk.current?.dispose();
       desk.current = null;
-      screen.remove();
+      monitor.remove();
+      tablet.remove();
     };
-  }, [content, scanRef, onFail, onReady]);
+  }, [terminal, profile, scanRef, onFail, onReady]);
 
   useEffect(() => {
-    desk.current?.setZoom(zoom);
-  }, [zoom]);
+    desk.current?.setView(view);
+  }, [view]);
 
   return <div className="desk" ref={host} />;
 };
