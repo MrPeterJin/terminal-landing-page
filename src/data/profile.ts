@@ -42,7 +42,7 @@ export type Project = {
   desc: string;
   /** a one-line description for readers outside computer science */
   plain?: string;
-  /** figure pinned on the lab's board: the paper's cover or showcase card,
+  /** card pinned on the lab's board, in the style of the showcase cards
    * from academic.peterkam.top */
   poster?: string;
   links: { label: string; url: string }[];
