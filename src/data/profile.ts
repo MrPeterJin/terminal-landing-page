@@ -99,7 +99,7 @@ export const projects: Project[] = [
   {
     id: 4,
     slug: "deepplaque",
-    poster: "/papers/deepplaque-cover.jpg",
+    poster: "/papers/deepplaque.jpg",
     title: "DeepPlaque",
     kind: "Research",
     venue: "EMBO Molecular Medicine · 2026 · cover",
