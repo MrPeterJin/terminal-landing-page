@@ -121,17 +121,12 @@
   font-size: 15px;
 }
 .pf-avatar {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   flex: none;
-  color: #fff;
-  font-weight: 650;
-  font-size: 15px;
-  letter-spacing: 0.02em;
-  background: linear-gradient(140deg, var(--pf-eosin), var(--pf-accent));
+  object-fit: cover;
+  box-shadow: 0 0 0 1px var(--pf-line);
 }
 .pf-tabs {
   display: flex;
@@ -196,16 +191,15 @@
 .pf-display,
 .pf-title {
   margin: 0 0 14px;
-  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  letter-spacing: -0.035em;
   line-height: 1.05;
 }
 .pf-display {
-  font-size: 54px;
+  font-size: 48px;
 }
 .pf-title {
-  font-size: 42px;
+  font-size: 38px;
 }
 .pf .pf-lede {
   font-size: 19px;
@@ -242,30 +236,28 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+.pf-actions {
+  gap: 26px;
+}
 .pf .pf-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border-radius: 999px;
-  border: 1px solid var(--pf-line);
-  background: var(--pf-surface);
-  font-size: 15px;
-  font-weight: 550;
-  text-decoration: none;
-  transition: border-color 0.15s, transform 0.15s;
+  gap: 6px;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pf-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  text-decoration-color: rgb(28 27 34 / 30%);
 }
 .pf .pf-btn:hover {
-  border-color: #c9c5bd;
-  transform: translateY(-1px);
+  text-decoration-color: currentColor;
 }
 .pf .pf-btn-primary {
-  background: var(--pf-ink);
-  border-color: var(--pf-ink);
-  color: #fff;
-}
-.pf .pf-btn-primary:hover {
-  border-color: var(--pf-ink);
+  color: var(--pf-accent);
+  text-decoration-color: rgb(74 58 160 / 35%);
 }
 .pf .pf-link {
   display: inline-flex;
@@ -308,8 +300,9 @@
   box-shadow: 0 0 0 1px #d5d1c9, 0 8px 22px rgb(30 20 60 / 8%);
 }
 .pf-card-num {
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: 36px;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   line-height: 1;
   color: var(--pf-accent);
 }
@@ -355,11 +348,7 @@
   font-size: 12.5px;
   color: var(--pf-muted);
 }
-.pf-chip {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--pf-bg);
-}
+
 .pf-list,
 .pf-papers,
 .pf-rows {
@@ -396,35 +385,34 @@
   gap: 10px;
 }
 .pf .pf-thumb {
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   padding: 0;
-  border-radius: 10px;
-  overflow: hidden;
-  aspect-ratio: 1;
-  box-shadow: 0 0 0 1px var(--pf-line);
-  transition: box-shadow 0.15s, transform 0.15s;
-}
-.pf .pf-thumb:hover {
-  transform: translateY(-2px);
-}
-.pf .pf-thumb.is-on {
-  box-shadow: 0 0 0 2.5px var(--pf-accent);
+  text-align: left;
 }
 .pf-thumb img {
   width: 100%;
-  height: 100%;
+  aspect-ratio: 1;
   object-fit: cover;
   display: block;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--pf-line);
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+.pf .pf-thumb:hover img {
+  transform: translateY(-2px);
+}
+.pf .pf-thumb.is-on img {
+  box-shadow: 0 0 0 2.5px var(--pf-accent);
 }
 .pf-thumb span {
-  position: absolute;
-  left: 6px;
-  bottom: 6px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 90%);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
+  color: var(--pf-muted);
+}
+.pf .pf-thumb.is-on span {
+  color: var(--pf-accent);
 }
 .pf-figure {
   display: grid;
@@ -461,13 +449,17 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 18px;
-  border-radius: var(--pf-radius);
-  background: var(--pf-accent);
-  color: #fff;
-  font-size: 17px;
-  font-weight: 550;
-  text-decoration: none;
+  color: var(--pf-accent);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+  text-decoration-color: rgb(74 58 160 / 35%);
+}
+.pf .pf-mail:hover {
+  text-decoration-color: currentColor;
 }
 .pf-rows {
   margin: 20px 0 24px;
@@ -491,6 +483,11 @@
 }
 .pf .pf-row:hover {
   color: var(--pf-accent);
+}
+.pf .pf-credits {
+  margin: -8px 0 22px;
+  font-size: 12.5px;
+  color: var(--pf-muted);
 }
 .pf-term {
   display: flex;

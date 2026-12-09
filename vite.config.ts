@@ -20,6 +20,8 @@ export default defineConfig({
           "**/*.{js,css}",
           "slides/*.jpg",
           "favicon-*.png",
+          "avatar.jpg",
+          "hkust-view.jpg",
           "site.webmanifest",
         ],
         navigateFallback: null,

@@ -600,9 +600,11 @@ export const createDesk = (
       scene.traverse(o => {
         if (o instanceof THREE.Mesh) {
           o.geometry.dispose();
-          const m = o.material as THREE.MeshBasicMaterial;
-          m.map?.dispose();
-          m.dispose();
+          const materials = [o.material].flat() as THREE.MeshBasicMaterial[];
+          materials.forEach(m => {
+            m.map?.dispose();
+            m.dispose();
+          });
         }
       });
       env.dispose();

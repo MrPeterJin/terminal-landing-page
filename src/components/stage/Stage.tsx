@@ -61,51 +61,41 @@ const Host = ({
   return <div className={className} ref={ref} />;
 };
 
-const ICONS = {
-  lab: "M3 20h18M5 20V9l7-5 7 5v11M9.5 20v-5h5v5",
-  tablet: "M5 3.5h14v17H5zM10.5 17.5h3",
-  desktop: "M3 4.5h18v12H3zM9 20.5h6M12 16.5v4M6.5 9l2.5 2-2.5 2M11 13.5h3",
-};
-
-const Glyph = ({ d }: { d: string }) => (
-  <svg className="glyph" viewBox="0 0 24 24" aria-hidden="true">
-    <path d={d} />
-  </svg>
-);
-
-const Switch = ({
-  items,
-  value,
-  onChange,
-  label,
+/** a word in a sentence that also does something */
+const Act = ({
+  onClick,
+  children,
 }: {
-  items: { id: string; title: string; note?: string; icon: string }[];
-  value: string;
-  onChange: (id: string) => void;
-  label: string;
+  onClick: () => void;
+  children: ReactNode;
 }) => (
-  <nav className="switch" aria-label={label}>
-    {items.map(i => (
-      <button
-        key={i.id}
-        className={value === i.id ? "is-on" : undefined}
-        aria-pressed={value === i.id}
-        onClick={() => onChange(i.id)}
-      >
-        <Glyph d={i.icon} />
-        <span>
-          <span className="switch-title">{i.title}</span>
-          {i.note && <span className="switch-note">{i.note}</span>}
-        </span>
-      </button>
-    ))}
-  </nav>
+  <button type="button" className="act" onClick={onClick}>
+    {children}
+  </button>
 );
 
 const Masthead = ({ children }: { children?: ReactNode }) => (
   <header className="masthead">
     <div className="brand">
-      <h1>{profile.name}</h1>
+      <div className="brand-line">
+        <h1>{profile.name}</h1>
+        <nav className="quick" aria-label="Links">
+          <a href={profile.academic} target="_blank" rel="noreferrer">
+            Academic
+          </a>
+          <a href={profile.blog} target="_blank" rel="noreferrer">
+            Blog
+          </a>
+          <a href={`mailto:${profile.email}`}>Email</a>
+          <a
+            href="https://github.com/MrPeterJin"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub
+          </a>
+        </nav>
+      </div>
       <p>
         Ph.D. candidate at HKUST
         <span aria-hidden="true"> · </span>
@@ -113,15 +103,6 @@ const Masthead = ({ children }: { children?: ReactNode }) => (
         {profile.headline.replace(/\.$/, "")}
       </p>
     </div>
-    <nav className="quick" aria-label="Links">
-      <a href={profile.academic} target="_blank" rel="noreferrer">
-        Academic
-      </a>
-      <a href={profile.blog} target="_blank" rel="noreferrer">
-        Blog
-      </a>
-      <a href={`mailto:${profile.email}`}>Email</a>
-    </nav>
     {children}
   </header>
 );
@@ -171,15 +152,16 @@ const Stage = () => {
     >
       <Masthead>
         {!three && (
-          <Switch
-            label="Choose a view"
-            value={flat}
-            onChange={id => setFlat(id as typeof flat)}
-            items={[
-              { id: "profile", title: "Profile", icon: ICONS.tablet },
-              { id: "terminal", title: "Terminal", icon: ICONS.desktop },
-            ]}
-          />
+          <p className="guide guide-flat">
+            {flat === "profile" ? (
+              <>
+                Prefer a command line?{" "}
+                <Act onClick={() => setFlat("terminal")}>Open the terminal</Act>
+              </>
+            ) : (
+              <Act onClick={() => setFlat("profile")}>Back to the profile</Act>
+            )}
+          </p>
         )}
       </Masthead>
       {three ? (
@@ -196,38 +178,21 @@ const Stage = () => {
               onReady={onReady}
             />
           </Suspense>
-          <div className="dock">
-            <Switch
-              label="Choose a view"
-              value={view}
-              onChange={id => setView(id as View)}
-              items={[
-                {
-                  id: "lab",
-                  title: "Overview",
-                  note: "The whole lab",
-                  icon: ICONS.lab,
-                },
-                {
-                  id: "tablet",
-                  title: "Browse",
-                  note: "On the tablet",
-                  icon: ICONS.tablet,
-                },
-                {
-                  id: "desktop",
-                  title: "Terminal",
-                  note: "On the desktop",
-                  icon: ICONS.desktop,
-                },
-              ]}
-            />
-            <p className="hint">
-              {view === "lab"
-                ? "Click a device to use it · drag to look around · click a slide to scan it"
-                : "Esc or click outside to step back"}
-            </p>
-          </div>
+          <p className="guide" aria-live="polite">
+            {view === "lab" ? (
+              <>
+                Click the <Act onClick={() => setView("tablet")}>tablet</Act> to
+                browse my work, or the{" "}
+                <Act onClick={() => setView("desktop")}>monitor</Act> for the
+                terminal. Drag to look around.
+              </>
+            ) : (
+              <>
+                Press Esc or click outside to{" "}
+                <Act onClick={() => setView("lab")}>step back</Act>.
+              </>
+            )}
+          </p>
         </>
       ) : (
         <Host

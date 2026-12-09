@@ -32,6 +32,11 @@ const Icon = ({ name }: { name: keyof typeof ICON }) => (
   </svg>
 );
 
+/** the GitHub avatar of MrPeterJin, kept locally so it works offline */
+const AVATAR = "/avatar.jpg";
+const VIEW_CREDIT =
+  "https://commons.wikimedia.org/wiki/File:HKUST_Ocean_view_-_panoramio.jpg";
+
 const NAV: [Section, string][] = [
   ["home", "Home"],
   ["work", "Platforms"],
@@ -101,7 +106,9 @@ const Home = ({ go }: { go: (s: Section) => void }) => (
       <Out href={profile.academic} className="pf-btn pf-btn-primary">
         Academic homepage <Icon name="out" />
       </Out>
-      <Out href={`mailto:${profile.email}`}>Email me</Out>
+      <Out href={`mailto:${profile.email}`}>
+        Email me <span aria-hidden="true">→</span>
+      </Out>
     </div>
 
     <div className="pf-cards">
@@ -305,6 +312,14 @@ const Contact = ({ onTerminal }: { onTerminal?: () => void }) => (
         </li>
       ))}
     </ul>
+    <p className="pf-credits">
+      The view from the lab window is{" "}
+      <a href={VIEW_CREDIT} target="_blank" rel="noreferrer">
+        &ldquo;HKUST Ocean view&rdquo; by fading
+      </a>
+      , CC BY-SA 3.0, cropped with the sky extended. Slide images are CC0 by
+      Mikael Häggström.
+    </p>
     {onTerminal && (
       <div className="pf-panel pf-term">
         <div>
@@ -315,7 +330,7 @@ const Contact = ({ onTerminal }: { onTerminal?: () => void }) => (
           </p>
         </div>
         <button className="pf-btn" onClick={onTerminal}>
-          <Icon name="terminal" /> Open the terminal
+          Open the terminal <span aria-hidden="true">→</span>
         </button>
       </div>
     )}
@@ -336,9 +351,7 @@ const Profile = ({ device, onScan, onTerminal }: Props) => {
       <div className="pf-shell">
         <nav className="pf-nav" aria-label="Sections">
           <div className="pf-me">
-            <span className="pf-avatar" aria-hidden="true">
-              PK
-            </span>
+            <img className="pf-avatar" src={AVATAR} alt="" />
             <span>
               <span className="pf-me-name">{profile.name}</span>
               <span className="pf-muted">AI for pathology</span>

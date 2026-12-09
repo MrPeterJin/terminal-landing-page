@@ -7,6 +7,9 @@ import { slideImage, slides } from "../../data/slides";
 
 export const WALL_Z = -4.6;
 export const BENCH_FRONT = 4.7;
+/** Port Shelter from the campus: "HKUST Ocean view" by fading, CC BY-SA 3.0,
+ * via Wikimedia Commons; cropped, with the sky extended upward. */
+export const VIEW_IMAGE = "/hkust-view.jpg";
 
 const box = (w: number, h: number, d: number, r: number, mat: THREE.Material) =>
   new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), mat);
@@ -83,7 +86,6 @@ export const createLab = () => {
     roughness: 0.55,
   });
   const cabinet = std(0x9fb0ac, 0.75);
-  const wall = std(0xe6e1d7, 0.95);
   const white = std(0xf6f5f1, 0.45);
   const alu = std(0xc4c9cf, 0.3, 0.85);
   const dark = std(0x2a2e35, 0.5, 0.3);
@@ -108,7 +110,10 @@ export const createLab = () => {
   );
   for (let x = -27; x <= 27; x += 4.5) {
     put(
-      new THREE.Mesh(new THREE.BoxGeometry(0.04, 8.6, 0.04), dark),
+      new THREE.Mesh(
+        new THREE.BoxGeometry(0.03, 8.6, 0.03),
+        std(0x8b9a96, 0.8)
+      ),
       x,
       -5,
       0.11,
@@ -117,8 +122,49 @@ export const createLab = () => {
     put(box(1.2, 0.1, 0.12, 0.04, alu), x - 0.9, -1.1, 0.16, cabinets);
   }
 
-  /* ---- wall, with a service rail along the bench ---- */
-  put(new THREE.Mesh(new THREE.PlaneGeometry(90, 50), wall), 0, 20, WALL_Z);
+  /* ---- wall, with a window opening and a service rail along the bench ---- */
+  const WX = -10.6; // window centre and size
+  const WY = 5.95;
+  const WW = 8.8;
+  const WH = 5.2;
+  const REVEAL = 0.7; // depth of the window recess
+  const plaster = canvasTexture(256, 256, c => {
+    const rand = seeded(5);
+    c.fillStyle = "#e9e4da";
+    c.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 5000; i++) {
+      c.fillStyle =
+        rand() > 0.5 ? "rgba(120,105,85,0.05)" : "rgba(255,255,255,0.07)";
+      c.fillRect(rand() * 256, rand() * 256, 1 + rand() * 2, 1 + rand() * 2);
+    }
+  }).texture;
+  plaster.wrapS = plaster.wrapT = THREE.RepeatWrapping;
+  plaster.repeat.set(1 / 4, 1 / 4); // shape UVs are in world units
+  const wall = new THREE.MeshStandardMaterial({
+    map: plaster,
+    roughness: 0.95,
+  });
+  const outline = new THREE.Shape()
+    .moveTo(-45, -1)
+    .lineTo(45, -1)
+    .lineTo(45, 40)
+    .lineTo(-45, 40)
+    .closePath();
+  outline.holes.push(
+    new THREE.Path()
+      .moveTo(WX - WW / 2, WY - WH / 2)
+      .lineTo(WX - WW / 2, WY + WH / 2)
+      .lineTo(WX + WW / 2, WY + WH / 2)
+      .lineTo(WX + WW / 2, WY - WH / 2)
+      .closePath()
+  );
+  const wallMesh = put(
+    new THREE.Mesh(new THREE.ShapeGeometry(outline), wall),
+    0,
+    0,
+    WALL_Z
+  );
+  wallMesh.receiveShadow = true;
   put(box(60, 0.3, 0.14, 0.05, alu), 0, 1.45, WALL_Z + 0.07);
   for (const x of [-15, -3.2, 4.4, 13, 21]) {
     const outlet = put(
@@ -137,188 +183,275 @@ export const createLab = () => {
       );
   }
 
-  /* ---- window: the sea and hills, a nod to Clear Water Bay ---- */
-  const WX = -11.2;
-  const WY = 7.4;
-  const WW = 6.4;
-  const WH = 7;
-  const view = canvasTexture(512, 560, c => {
-    const sky = c.createLinearGradient(0, 0, 0, 380);
-    sky.addColorStop(0, "#a9cbe6");
-    sky.addColorStop(1, "#e9f1f4");
-    c.fillStyle = sky;
-    c.fillRect(0, 0, 512, 560);
-    c.fillStyle = "rgba(255,255,255,0.65)";
-    for (const [x, y, r] of [
-      [120, 120, 60],
-      [190, 105, 48],
-      [380, 190, 54],
-      [430, 175, 38],
-    ]) {
-      c.beginPath();
-      c.ellipse(x, y, r * 1.6, r * 0.45, 0, 0, Math.PI * 2);
-      c.fill();
-    }
-    c.fillStyle = "#b5c6cf";
-    c.beginPath();
-    c.moveTo(0, 360);
-    c.bezierCurveTo(90, 300, 160, 330, 240, 345);
-    c.bezierCurveTo(330, 290, 430, 300, 512, 330);
-    c.lineTo(512, 380);
-    c.lineTo(0, 380);
-    c.fill();
-    const sea = c.createLinearGradient(0, 375, 0, 560);
-    sea.addColorStop(0, "#8fb3c8");
-    sea.addColorStop(1, "#6f98b2");
-    c.fillStyle = sea;
-    c.fillRect(0, 375, 512, 185);
-    c.fillStyle = "rgba(255,255,255,0.35)";
-    for (let i = 0; i < 26; i++)
-      c.fillRect((i * 97) % 512, 392 + ((i * 53) % 160), 26 + (i % 4) * 9, 2);
-  }).texture;
+  /* ---- the window: Port Shelter from the HKUST campus ---- */
+  // The photo hangs well behind the wall, so it shifts as the camera moves.
+  const VIEW_W = 17;
+  const VIEW_H = (VIEW_W * 804) / 1800;
+  const photo = new THREE.TextureLoader().load(VIEW_IMAGE);
+  photo.colorSpace = THREE.SRGBColorSpace;
+  photo.anisotropy = 8;
+  put(
+    new THREE.Mesh(
+      new THREE.PlaneGeometry(VIEW_W, VIEW_H),
+      new THREE.MeshBasicMaterial({
+        map: photo,
+        color: 0xf4f6f8,
+        toneMapped: false,
+      })
+    ),
+    WX + 0.6,
+    WY + 0.75,
+    WALL_Z - 6
+  );
+  const reveal = (w: number, h: number, x: number, y: number) =>
+    put(
+      new THREE.Mesh(new THREE.BoxGeometry(w, h, REVEAL), white),
+      WX + x,
+      WY + y,
+      WALL_Z - REVEAL / 2
+    );
+  reveal(WW + 0.2, 0.1, 0, WH / 2 + 0.05);
+  reveal(WW + 0.2, 0.1, 0, -WH / 2 - 0.05);
+  reveal(0.1, WH, -WW / 2 - 0.05, 0);
+  reveal(0.1, WH, WW / 2 + 0.05, 0);
+  // slim graphite frame, three panes
+  const frameMat = std(0x3b4048, 0.4, 0.6);
+  const FZ = WALL_Z - REVEAL + 0.12;
+  const bar = (w: number, h: number, x: number, y: number) =>
+    put(box(w, h, 0.12, 0.02, frameMat), WX + x, WY + y, FZ);
+  bar(WW, 0.14, 0, WH / 2 - 0.07);
+  bar(WW, 0.14, 0, -WH / 2 + 0.07);
+  bar(0.14, WH, -WW / 2 + 0.07, 0);
+  bar(0.14, WH, WW / 2 - 0.07, 0);
+  bar(0.09, WH, -WW / 6, 0);
+  bar(0.09, WH, WW / 6, 0);
   put(
     new THREE.Mesh(
       new THREE.PlaneGeometry(WW, WH),
-      new THREE.MeshBasicMaterial({ map: view, toneMapped: false })
-    ),
-    WX,
-    WY,
-    WALL_Z + 0.01
-  );
-  const frame = (w: number, h: number, x: number, y: number) =>
-    put(box(w, h, 0.32, 0.04, white), WX + x, WY + y, WALL_Z + 0.16);
-  frame(WW + 0.5, 0.26, 0, WH / 2 + 0.12);
-  frame(WW + 0.5, 0.26, 0, -WH / 2 - 0.12);
-  frame(0.26, WH, -WW / 2 - 0.12, 0);
-  frame(0.26, WH, WW / 2 + 0.12, 0);
-  frame(0.14, WH, 0, 0);
-  put(
-    box(WW + 1.1, 0.14, 0.7, 0.05, white),
-    WX,
-    WY - WH / 2 - 0.3,
-    WALL_Z + 0.35
-  );
-  // roller blind, a third of the way down
-  const blind = 2.4;
-  put(
-    box(WW + 0.3, 0.28, 0.36, 0.1, white),
-    WX,
-    WY + WH / 2 - 0.05,
-    WALL_Z + 0.4
-  );
-  put(
-    new THREE.Mesh(
-      new THREE.BoxGeometry(WW, blind, 0.02),
       new THREE.MeshStandardMaterial({
-        color: 0xf3efe6,
-        roughness: 1,
+        color: 0xffffff,
+        roughness: 0.04,
+        metalness: 0,
         transparent: true,
-        opacity: 0.93,
+        opacity: 0.07,
+        envMapIntensity: 1.6,
       })
     ),
     WX,
-    WY + WH / 2 - blind / 2 - 0.15,
-    WALL_Z + 0.38
+    WY,
+    FZ - 0.02
   );
+  // a deep sill
   put(
-    box(WW - 0.2, 0.1, 0.1, 0.04, alu),
+    box(WW + 0.9, 0.14, 0.75, 0.04, white),
     WX,
-    WY + WH / 2 - blind - 0.15,
-    WALL_Z + 0.39
+    WY - WH / 2 - 0.07,
+    WALL_Z + 0.2
   );
 
-  /* ---- shelf with bottles, slide boxes and binders ---- */
-  const SY = 9.4;
-  put(box(10.4, 0.16, 1.25, 0.04, white), 8.4, SY, WALL_Z + 0.63);
-  for (const x of [4.6, 12.2])
-    put(box(0.14, 0.8, 1.0, 0.03, alu), x, SY - 0.45, WALL_Z + 0.5);
-  const amber = new THREE.MeshStandardMaterial({
-    color: 0x7a3f0c,
-    roughness: 0.18,
-    metalness: 0.1,
+  /* ---- oak shelf: stain bottles, slide boxes and books ---- */
+  const SY = 9.0;
+  const SZ = WALL_Z + 0.62;
+  const shelfGrain = grain.clone();
+  shelfGrain.repeat.set(1, 0.3);
+  shelfGrain.needsUpdate = true;
+  put(
+    box(
+      9.6,
+      0.2,
+      1.3,
+      0.03,
+      new THREE.MeshStandardMaterial({ map: shelfGrain, roughness: 0.55 })
+    ),
+    8.7,
+    SY,
+    SZ
+  );
+  for (const x of [4.8, 12.6]) {
+    put(box(0.1, 0.9, 0.08, 0.02, dark), x, SY - 0.55, WALL_Z + 0.06);
+    put(box(0.1, 0.08, 1.0, 0.02, dark), x, SY - 0.14, WALL_Z + 0.5);
+  }
+  const TOP = SY + 0.1;
+
+  const amber = new THREE.MeshPhysicalMaterial({
+    color: 0x6b3208,
+    roughness: 0.12,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.92,
   });
-  const clear = new THREE.MeshStandardMaterial({
-    color: 0xe8f1f3,
-    roughness: 0.06,
-    metalness: 0.1,
+  const clear = new THREE.MeshPhysicalMaterial({
+    color: 0xeef5f7,
+    roughness: 0.05,
+    clearcoat: 1,
+    clearcoatRoughness: 0.05,
     transparent: true,
-    opacity: 0.4,
+    opacity: 0.32,
+    depthWrite: false,
   });
-  const paper = std(0xfbfaf6, 0.8);
+  /** round-shouldered lab bottle, turned on a lathe */
+  const lathe = (r: number, h: number, neck: number) =>
+    new THREE.LatheGeometry(
+      [
+        [0, 0],
+        [r * 0.94, 0],
+        [r, r * 0.08],
+        [r, h * 0.7],
+        [r * 0.93, h * 0.8],
+        [r * 0.66, h * 0.88],
+        [neck * 1.08, h * 0.93],
+        [neck, h * 0.95],
+        [neck, h],
+      ].map(([x, y]) => new THREE.Vector2(x, y)),
+      40
+    );
+  const label = (name: string, note: string, stripe: string) =>
+    canvasTexture(384, 256, c => {
+      c.fillStyle = "#fbfaf6";
+      c.fillRect(0, 0, 384, 256);
+      c.fillStyle = stripe;
+      c.fillRect(0, 0, 384, 46);
+      c.fillStyle = "#1d2027";
+      c.textAlign = "center";
+      c.font = "700 50px -apple-system, 'Helvetica Neue', Arial, sans-serif";
+      c.fillText(name, 192, 120, 360);
+      c.fillStyle = "#5b606b";
+      c.font = "500 32px -apple-system, 'Helvetica Neue', Arial, sans-serif";
+      c.fillText(note, 192, 172, 360);
+      c.fillRect(48, 206, 288, 4);
+    }).texture;
   const bottle = (
     x: number,
     r: number,
     h: number,
     glass: THREE.Material,
     cap: number,
+    text: [string, string, string],
     liquid?: number
   ) => {
     const b = new THREE.Group();
-    put(b, x, SY + 0.08, WALL_Z + 0.6);
-    put(cylinder(r, r, h, glass), 0, h / 2, 0, b);
-    put(cylinder(r * 0.45, r, r * 0.6, glass), 0, h + r * 0.3, 0, b);
+    put(b, x, TOP, SZ - 0.05);
+    const neck = r * 0.42;
+    const body = put(new THREE.Mesh(lathe(r, h, neck), glass), 0, 0, 0, b);
+    body.renderOrder = 2;
     put(
-      cylinder(r * 0.5, r * 0.5, r * 0.7, std(cap, 0.45)),
+      cylinder(neck * 1.25, neck * 1.25, h * 0.16, std(cap, 0.45)),
       0,
-      h + r * 0.85,
+      h + h * 0.07,
       0,
       b
     );
     if (liquid !== undefined)
       put(
-        cylinder(r * 0.92, r * 0.92, h * 0.62, std(liquid, 0.3)),
+        new THREE.Mesh(lathe(r * 0.93, h * 0.6, r * 0.93), std(liquid, 0.25)),
         0,
-        h * 0.31 + 0.01,
+        0.02,
         0,
         b
       );
-    const label = new THREE.Mesh(
+    const tag = new THREE.Mesh(
       new THREE.CylinderGeometry(
-        r + 0.01,
-        r + 0.01,
-        h * 0.42,
-        24,
+        r + 0.008,
+        r + 0.008,
+        h * 0.4,
+        32,
         1,
         true,
-        -0.9,
-        1.8
+        -1,
+        2
       ),
-      paper
+      new THREE.MeshStandardMaterial({ map: label(...text), roughness: 0.8 })
     );
-    put(label, 0, h * 0.48, 0, b);
+    put(tag, 0, h * 0.4, 0, b);
+    b.rotation.y = x * 0.37; // not all squared up
+    b.rotation.y = (b.rotation.y % 0.5) - 0.25;
   };
-  bottle(5.3, 0.3, 1.0, amber, 0x1d1f22);
-  bottle(6.05, 0.3, 1.0, amber, 0x1d1f22);
-  bottle(6.8, 0.24, 0.8, amber, 0xc23b3b);
-  bottle(7.8, 0.38, 1.25, clear, 0x2f6fd6, 0xe59ab0);
-  bottle(8.75, 0.38, 1.25, clear, 0x2f6fd6, 0xf0c3a0);
-  const slideBox = put(
-    box(1.3, 0.42, 0.95, 0.05, std(0x3b5da8, 0.5)),
-    10.0,
-    SY + 0.29,
-    WALL_Z + 0.62
+  bottle(5.4, 0.36, 1.35, amber, 0x1d1f22, [
+    "Haematoxylin",
+    "Mayer's · 1 L",
+    "#5a3d9a",
+  ]);
+  bottle(6.3, 0.32, 1.2, amber, 0x1d1f22, ["Eosin Y", "1% aqueous", "#d4467c"]);
+  bottle(7.15, 0.2, 0.8, amber, 0xb8322f, ["Xylene", "500 mL", "#e0902e"]);
+  bottle(
+    8.0,
+    0.36,
+    1.3,
+    clear,
+    0x2d6fd8,
+    ["PBS 1×", "pH 7.4", "#2d6fd8"],
+    0xdde9ef
   );
-  slideBox.rotation.y = 0.12;
+  bottle(
+    8.9,
+    0.32,
+    1.15,
+    clear,
+    0x2d6fd8,
+    ["Ethanol", "95%", "#3d8a5b"],
+    0xe9f0f2
+  );
+
+  // slide storage boxes, stacked
   put(
-    box(1.2, 0.36, 0.9, 0.05, std(0xe7e1d3, 0.7)),
-    10.05,
-    SY + 0.68,
-    WALL_Z + 0.62
-  ).rotation.y = -0.05;
-  [0x3d4a5c, 0xc4604f, 0xe0b04e, 0x5b8a74, 0x3d4a5c].forEach((color, i) => {
-    const binder = put(
-      box(0.3, 1.55, 1.0, 0.04, std(color, 0.75)),
-      11.15 + i * 0.33,
-      SY + 0.86,
-      WALL_Z + 0.62
+    box(1.25, 0.36, 0.95, 0.03, std(0x2f4f8f, 0.55)),
+    10.0,
+    TOP + 0.18,
+    SZ - 0.05
+  ).rotation.y = 0.1;
+  put(
+    box(1.2, 0.34, 0.9, 0.03, std(0xe9e3d6, 0.7)),
+    10.02,
+    TOP + 0.53,
+    SZ - 0.05
+  ).rotation.y = -0.06;
+
+  // books: spines with titles, cream page edges on top
+  const pages = std(0xf1ead8, 0.9);
+  const paper = std(0xfbfaf6, 0.8);
+  const books: [string, number, number, number][] = [
+    ["Histopathology", 0x7a2e3b, 1.75, 0.34],
+    ["Cytology", 0x22384f, 1.55, 0.28],
+    ["Deep Learning", 0x1f2a2e, 1.85, 0.38],
+    ["Pattern Recognition", 0xd8cbb0, 1.7, 0.32],
+    ["Medical Imaging", 0x3d5f4c, 1.6, 0.3],
+  ];
+  let bx = 10.85;
+  books.forEach(([title, color, h, t], i) => {
+    const light = (color & 0xff) + ((color >> 8) & 0xff) > 300;
+    const spine = canvasTexture(96, 512, c => {
+      c.fillStyle = `#${color.toString(16).padStart(6, "0")}`;
+      c.fillRect(0, 0, 96, 512);
+      c.fillStyle = light ? "#3a3326" : "#d9c08a";
+      c.fillRect(0, 34, 96, 6);
+      c.fillRect(0, 472, 96, 6);
+      c.save();
+      c.translate(56, 256);
+      c.rotate(Math.PI / 2);
+      c.textAlign = "center";
+      c.font = "600 38px -apple-system, 'Helvetica Neue', Arial, sans-serif";
+      c.fillText(title, 0, 0, 400);
+      c.restore();
+    }).texture;
+    const cover = std(color, 0.7);
+    const book = new THREE.Mesh(new THREE.BoxGeometry(t, h, 1.0), [
+      cover,
+      cover,
+      pages,
+      pages,
+      new THREE.MeshStandardMaterial({ map: spine, roughness: 0.7 }),
+      cover,
+    ]);
+    const lean = i === books.length - 1;
+    book.position.set(
+      bx + t / 2 + (lean ? 0.38 : 0),
+      TOP + h / 2 - (lean ? 0.06 : 0),
+      SZ - 0.05
     );
-    if (i === 4) {
-      binder.rotation.z = -0.22;
-      binder.position.x += 0.14;
-      binder.position.y -= 0.04;
-    }
+    if (lean) book.rotation.z = -0.26;
+    group.add(book);
+    bx += t + 0.02;
   });
 
   /* ---- pinboard: printed figures, notes and a calendar page ---- */
@@ -494,7 +627,7 @@ export const createLab = () => {
   });
   drawBoard([]);
   const board = new THREE.Group();
-  put(board, 8.9, 6.95, WALL_Z + 0.08);
+  put(board, 8.9, 6.75, WALL_Z + 0.08);
   put(box(BW + 0.24, BH + 0.24, 0.14, 0.05, alu), 0, 0, 0, board);
   put(
     new THREE.Mesh(

@@ -10,8 +10,10 @@
   --ink: #1c1b22;
   --muted: #625f6b;
   --paper: #e9e5de;
-  --glass: rgb(255 255 255 / 70%);
   --ring: rgb(30 20 10 / 8%);
+  /* San Francisco on Apple devices, Inter (its closest open cousin) elsewhere */
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Helvetica Neue", Inter, "Segoe UI", Roboto, sans-serif;
 }
 body {
   background: var(--paper);
@@ -88,12 +90,12 @@ button {
 /* ---- masthead ---- */
 .masthead {
   position: absolute;
-  inset: 0 0 auto;
+  inset: 0 auto auto 0;
   z-index: 2;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 16px;
+  gap: 14px;
   padding: 26px 34px;
   pointer-events: none;
   transition: opacity 0.4s, transform 0.4s;
@@ -109,115 +111,70 @@ button {
   pointer-events: none;
 }
 .brand h1 {
-  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
-  font-weight: 400;
-  font-size: clamp(36px, 3.6vw, 54px);
-  line-height: 1;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  font-size: clamp(30px, 2.7vw, 42px);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
 }
 .brand p {
-  margin-top: 8px;
+  margin-top: 6px;
   color: var(--muted);
   font-size: 15px;
+  letter-spacing: -0.01em;
 }
 .brand-break {
   display: none;
 }
+.brand-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 34px;
+  row-gap: 6px;
+}
 .quick {
   display: flex;
-  gap: 6px;
+  gap: 20px;
 }
 .quick a {
-  padding: 8px 15px;
-  border-radius: 999px;
-  background: var(--glass);
-  box-shadow: 0 0 0 1px var(--ring);
-  backdrop-filter: blur(10px);
   color: var(--ink);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 500;
   text-decoration: none;
-  transition: background 0.15s;
+  letter-spacing: -0.01em;
 }
 .quick a:hover {
-  background: #fff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
-/* ---- view switcher ---- */
-.dock {
+/* ---- one line of guidance, with its key words clickable ---- */
+.guide {
   position: absolute;
   left: 50%;
-  bottom: 20px;
+  bottom: 26px;
   z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 48px);
   transform: translateX(-50%);
-  pointer-events: none;
-}
-.dock > * {
-  pointer-events: auto;
-}
-.switch {
-  display: flex;
-  gap: 4px;
-  padding: 5px;
-  border-radius: 18px;
-  background: var(--glass);
-  backdrop-filter: blur(14px) saturate(1.4);
-  box-shadow: 0 12px 32px rgb(40 30 20 / 14%), 0 0 0 1px var(--ring);
-}
-.switch button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 18px 8px 12px;
-  border-radius: 13px;
-  color: var(--muted);
-  text-align: left;
-  white-space: nowrap;
-  transition: background 0.2s, color 0.2s;
-}
-.switch button:hover {
-  background: rgb(255 255 255 / 80%);
-  color: var(--ink);
-}
-.switch button.is-on {
-  background: var(--ink);
-  color: #fff;
-}
-.switch-title {
-  display: block;
-  font-weight: 600;
+  color: #3f3c46;
   font-size: 14.5px;
-  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-shadow: 0 0 12px rgb(255 255 255 / 85%), 0 0 2px rgb(255 255 255 / 90%);
 }
-.switch button:not(.is-on) .switch-title {
+.act {
+  padding: 0;
+  font-weight: 600;
   color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: rgb(28 27 34 / 35%);
+  transition: text-decoration-color 0.15s;
 }
-.switch-note {
-  display: block;
-  font-size: 12px;
-  line-height: 1.25;
-  opacity: 0.8;
-}
-.glyph {
-  width: 22px;
-  height: 22px;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.hint {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 45%);
-  color: var(--muted);
-  font-size: 12.5px;
+.act:hover {
+  text-decoration-color: currentColor;
 }
 
 /* ---- flat page: phones, small windows, no WebGL ---- */
@@ -227,6 +184,7 @@ button {
 }
 .is-flat .masthead {
   position: static;
+  flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
   padding: 16px 16px 12px;
@@ -235,7 +193,7 @@ button {
   flex: 1 1 260px;
 }
 .is-flat .brand h1 {
-  font-size: 32px;
+  font-size: 28px;
 }
 .is-flat .brand p {
   margin-top: 4px;
@@ -244,18 +202,14 @@ button {
 .is-flat .quick {
   display: none;
 }
-.is-flat .switch {
-  border-radius: 14px;
-  padding: 4px;
-}
-.is-flat .switch button {
-  padding: 7px 14px 7px 10px;
-  border-radius: 10px;
-  gap: 8px;
-}
-.is-flat .glyph {
-  width: 18px;
-  height: 18px;
+.is-flat .guide {
+  position: static;
+  transform: none;
+  width: auto;
+  max-width: none;
+  text-align: left;
+  font-size: 14px;
+  text-shadow: none;
 }
 .flat {
   flex: 1;
@@ -288,8 +242,7 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .masthead,
-  .switch button {
+  .masthead {
     transition: none;
   }
 }
