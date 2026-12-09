@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { slideImage, slides } from "../../data/slides";
+import { projects } from "../../data/profile";
 
 export const WALL_Z = -4.6;
 export const BENCH_FRONT = 4.7;
@@ -184,9 +185,14 @@ export const createLab = () => {
   }
 
   /* ---- the window: Port Shelter from the HKUST campus ---- */
-  // The photo hangs well behind the wall, so it shifts as the camera moves.
-  const VIEW_W = 17;
-  const VIEW_H = (VIEW_W * 804) / 1800;
+  // The photo hangs a little behind the wall, so it shifts as the camera
+  // moves. It is sized so that every view the drag allows (yaw within ±0.7,
+  // looking down at most ~0.63 rad) still sees photo through the opening:
+  // 125 px of the 3630 × 1108 image per world unit, horizon at y = 5.4.
+  const VIEW_DEPTH = 1.5;
+  const VIEW_W = 3630 / 125;
+  const VIEW_H = 1108 / 125;
+  const VIEW_TOP = 5.4 + 717 / 125; // the horizon is 717 px from the top
   const photo = new THREE.TextureLoader().load(VIEW_IMAGE);
   photo.colorSpace = THREE.SRGBColorSpace;
   photo.anisotropy = 8;
@@ -199,9 +205,20 @@ export const createLab = () => {
         toneMapped: false,
       })
     ),
-    WX + 0.6,
-    WY + 0.75,
-    WALL_Z - 6
+    // the bay (1600 px from the left) faces the middle of the window
+    WX + 0.6 - 1600 / 125 + VIEW_W / 2,
+    VIEW_TOP - VIEW_H / 2,
+    WALL_Z - VIEW_DEPTH
+  );
+  // and if anything is ever seen past the photo, it is sky
+  put(
+    new THREE.Mesh(
+      new THREE.PlaneGeometry(80, 40),
+      new THREE.MeshBasicMaterial({ color: 0xa9c7e4, toneMapped: false })
+    ),
+    WX,
+    WY,
+    WALL_Z - VIEW_DEPTH - 2
   );
   const reveal = (w: number, h: number, x: number, y: number) =>
     put(
@@ -423,13 +440,15 @@ export const createLab = () => {
     const spine = canvasTexture(96, 512, c => {
       c.fillStyle = `#${color.toString(16).padStart(6, "0")}`;
       c.fillRect(0, 0, 96, 512);
-      c.fillStyle = light ? "#3a3326" : "#d9c08a";
+      c.fillStyle = light ? "#2b2519" : "#e2c98f";
       c.fillRect(0, 34, 96, 6);
       c.fillRect(0, 472, 96, 6);
       c.save();
-      c.translate(56, 256);
+      // centred on the spine: the middle of the text, not its baseline
+      c.translate(48, 256);
       c.rotate(Math.PI / 2);
       c.textAlign = "center";
+      c.textBaseline = "middle";
       c.font = "600 38px -apple-system, 'Helvetica Neue', Arial, sans-serif";
       c.fillText(title, 0, 0, 400);
       c.restore();
@@ -454,19 +473,48 @@ export const createLab = () => {
     bx += t + 0.02;
   });
 
-  /* ---- pinboard: printed figures, notes and a calendar page ---- */
-  const BW = 6.2;
-  const BH = 3.3;
-  const pin = canvasTexture(1024, 544, () => undefined);
+  /* ---- pinboard: first pages of my papers, notes and a calendar ---- */
+  const BW = 7.0;
+  const BH = 3.5;
+  const CW = 2048;
+  const CH = 1024;
+  const pinned = projects.filter(p => p.kind === "Research").slice(0, 5);
+  const pin = canvasTexture(CW, CH, () => undefined);
+  const SANS = "-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif";
+  /** fills text across lines; returns the y below it */
+  const wrap = (
+    cx: CanvasRenderingContext2D,
+    text: string,
+    x: number,
+    y: number,
+    width: number,
+    lineHeight: number,
+    max: number
+  ) => {
+    const words = text.split(" ");
+    let line = "";
+    let n = 0;
+    for (const word of words) {
+      const next = line ? `${line} ${word}` : word;
+      if (cx.measureText(next).width > width && line) {
+        cx.fillText(n === max - 1 ? `${line}…` : line, x, y);
+        y += lineHeight;
+        if (++n === max) return y;
+        line = word;
+      } else line = next;
+    }
+    if (line) cx.fillText(line, x, y);
+    return y + lineHeight;
+  };
   const drawBoard = (images: HTMLImageElement[]) => {
     const c = pin.c;
     const rand = seeded(7);
     c.fillStyle = "#c79d6c";
-    c.fillRect(0, 0, 1024, 544);
-    for (let i = 0; i < 9000; i++) {
+    c.fillRect(0, 0, CW, CH);
+    for (let i = 0; i < 30000; i++) {
       c.fillStyle =
-        rand() > 0.5 ? "rgba(90,55,20,0.18)" : "rgba(255,235,200,0.16)";
-      c.fillRect(rand() * 1024, rand() * 544, 2 + rand() * 3, 2 + rand() * 3);
+        rand() > 0.5 ? "rgba(90,55,20,0.16)" : "rgba(255,235,200,0.14)";
+      c.fillRect(rand() * CW, rand() * CH, 2 + rand() * 5, 2 + rand() * 5);
     }
     const sheet = (
       x: number,
@@ -482,8 +530,8 @@ export const createLab = () => {
       c.translate(x + w / 2, y + h / 2);
       c.rotate(angle);
       c.shadowColor = "rgba(40,20,0,0.35)";
-      c.shadowBlur = 10;
-      c.shadowOffsetY = 4;
+      c.shadowBlur = 18;
+      c.shadowOffsetY = 7;
       c.fillStyle = color;
       c.fillRect(-w / 2, -h / 2, w, h);
       c.shadowColor = "transparent";
@@ -491,7 +539,11 @@ export const createLab = () => {
       fill(c);
       c.fillStyle = pinColor;
       c.beginPath();
-      c.arc(w / 2, 14, 9, 0, Math.PI * 2);
+      c.arc(w / 2, 24, 15, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "rgba(255,255,255,0.55)";
+      c.beginPath();
+      c.arc(w / 2 - 5, 19, 5, 0, Math.PI * 2);
       c.fill();
       c.restore();
     };
@@ -500,53 +552,107 @@ export const createLab = () => {
       x: number,
       y: number,
       w: number,
-      n: number
+      n: number,
+      gap = 22
     ) => {
-      cx.fillStyle = "#b9bcc4";
+      cx.fillStyle = "#c3c6cd";
       for (let i = 0; i < n; i++)
-        cx.fillRect(x, y + i * 16, w * (i % 3 === 2 ? 0.6 : 1), 6);
+        cx.fillRect(x, y + i * gap, w * (i % 4 === 3 ? 0.55 : 1), 8);
     };
-    // a printed figure: a grid of micrograph tiles with a title
-    sheet(40, 40, 330, 440, -0.03, "#fdfdfb", cx => {
-      cx.fillStyle = "#30343c";
-      cx.fillRect(24, 34, 200, 12);
-      images
-        .slice(0, 4)
-        .forEach((img, i) =>
-          cx.drawImage(
-            img,
-            24 + (i % 2) * 144,
-            64 + Math.floor(i / 2) * 110,
-            136,
-            100
-          )
-        );
-      lines(cx, 24, 296, 282, 7);
+
+    // the first page of each paper
+    const PINS = ["#d24b4b", "#3b6fd6", "#2f8f5b", "#e0a030", "#7a4fc4"];
+    const W = 352;
+    pinned.forEach((paper, i) => {
+      const x = 44 + i * (W + 46);
+      const y = i % 2 ? 66 : 40;
+      sheet(
+        x,
+        y,
+        W,
+        600,
+        ((i * 37) % 7) / 100 - 0.03,
+        "#fdfdfb",
+        cx => {
+          const pad = 30;
+          cx.fillStyle = "#6e7480";
+          cx.font = `700 19px ${SANS}`;
+          wrap(cx, paper.venue.toUpperCase(), pad, 72, W - pad * 2, 24, 2);
+          cx.fillStyle = "#17191f";
+          cx.font = `800 54px ${SANS}`;
+          let ty = wrap(cx, paper.title, pad, 156, W - pad * 2, 58, 2);
+          cx.fillStyle = "#3e434d";
+          cx.font = `500 21px ${SANS}`;
+          ty = wrap(cx, paper.desc, pad, ty + 6, W - pad * 2, 28, 3);
+          const img = images[i % Math.max(images.length, 1)];
+          const fy = Math.max(ty + 8, 330);
+          if (img) {
+            const fw = W - pad * 2;
+            cx.drawImage(img, pad, fy, fw / 2 - 6, 118);
+            const other = images[(i + 2) % images.length];
+            if (other)
+              cx.drawImage(other, pad + fw / 2 + 6, fy, fw / 2 - 6, 118);
+          }
+          lines(cx, pad, fy + 142, W - pad * 2, 5);
+        },
+        PINS[i % PINS.length]
+      );
     });
-    // a plot
+
+    // notes and a calendar along the bottom
     sheet(
-      420,
       70,
-      300,
+      740,
+      240,
       230,
-      0.04,
+      -0.06,
+      "#ffe27a",
+      cx => {
+        cx.fillStyle = "#3b3520";
+        cx.font = `600 30px ${SANS}`;
+        cx.fillText("rebuttal", 26, 78);
+        lines(cx, 26, 110, 186, 4, 26);
+      },
+      "#2f8f5b"
+    );
+    sheet(
+      360,
+      760,
+      240,
+      220,
+      0.05,
+      "#ffb3c7",
+      cx => {
+        cx.fillStyle = "#4a2230";
+        cx.font = `600 30px ${SANS}`;
+        cx.fillText("scan batch 3", 26, 78);
+        lines(cx, 26, 110, 186, 3, 26);
+      },
+      "#3b6fd6"
+    );
+    sheet(
+      660,
+      730,
+      520,
+      260,
+      0.02,
       "#fdfdfb",
       cx => {
         cx.strokeStyle = "#3b3f48";
-        cx.lineWidth = 3;
+        cx.lineWidth = 4;
         cx.beginPath();
-        cx.moveTo(30, 40);
-        cx.lineTo(30, 200);
-        cx.lineTo(280, 200);
+        cx.moveTo(50, 50);
+        cx.lineTo(50, 220);
+        cx.lineTo(490, 220);
         cx.stroke();
         const curve = (color: string, k: number) => {
           cx.strokeStyle = color;
-          cx.lineWidth = 5;
+          cx.lineWidth = 7;
           cx.beginPath();
-          for (let i = 0; i <= 20; i++) {
-            const t = i / 20;
-            const y = 195 - 140 * (1 - Math.exp(-t * k));
-            i ? cx.lineTo(34 + t * 240, y) : cx.moveTo(34 + t * 240, y);
+          for (let i = 0; i <= 24; i++) {
+            const t = i / 24;
+            const y = 214 - 150 * (1 - Math.exp(-t * k));
+            i ? cx.lineTo(56 + t * 420, y) : cx.moveTo(56 + t * 420, y);
           }
           cx.stroke();
         };
@@ -554,64 +660,41 @@ export const createLab = () => {
         curve("#d4467c", 2.6);
         curve("#9aa1ad", 1.4);
       },
-      "#3b6fd6"
-    );
-    // sticky notes
-    sheet(
-      430,
-      340,
-      150,
-      150,
-      -0.07,
-      "#ffe27a",
-      cx => lines(cx, 18, 44, 114, 5),
-      "#2f8f5b"
+      "#e0a030"
     );
     sheet(
-      610,
-      330,
-      150,
-      150,
-      0.05,
-      "#ffb3c7",
-      cx => lines(cx, 18, 44, 114, 4),
-      "#3b6fd6"
-    );
-    // a calendar page with a deadline circled
-    sheet(
-      790,
-      40,
-      200,
-      250,
-      0.02,
+      1240,
+      720,
+      300,
+      280,
+      -0.03,
       "#fdfdfb",
       cx => {
         cx.fillStyle = "#d4467c";
-        cx.fillRect(0, 0, 200, 50);
+        cx.fillRect(0, 0, 300, 64);
         cx.fillStyle = "#c9ccd3";
         for (let r = 0; r < 5; r++)
           for (let k = 0; k < 7; k++)
-            cx.fillRect(14 + k * 25, 70 + r * 34, 16, 14);
+            cx.fillRect(22 + k * 38, 86 + r * 36, 24, 18);
         cx.strokeStyle = "#d4467c";
-        cx.lineWidth = 4;
+        cx.lineWidth = 5;
         cx.beginPath();
-        cx.arc(14 + 4 * 25 + 8, 70 + 3 * 34 + 7, 17, 0, Math.PI * 2);
+        cx.arc(22 + 4 * 38 + 12, 86 + 3 * 36 + 9, 24, 0, Math.PI * 2);
         cx.stroke();
       },
       "#2f8f5b"
     );
-    // a photo of a slide
     sheet(
-      800,
-      330,
-      190,
-      160,
-      -0.05,
+      1600,
+      740,
+      380,
+      250,
+      0.04,
       "#fdfdfb",
       cx => {
-        if (images[4]) cx.drawImage(images[4], 12, 12, 166, 118);
+        if (images[0]) cx.drawImage(images[0], 18, 18, 344, 214);
       },
-      "#e0b04e"
+      "#7a4fc4"
     );
     pin.texture.needsUpdate = true;
   };
@@ -643,26 +726,100 @@ export const createLab = () => {
   /* ---- snake plant under the window ---- */
   const plant = new THREE.Group();
   put(plant, -13.1, 0, -2.9);
-  put(cylinder(0.78, 0.6, 1.5, std(0xf1ede6, 0.35), 40), 0, 0.75, 0, plant);
-  put(cylinder(0.72, 0.72, 0.05, std(0x3a2a1e, 1)), 0, 1.42, 0, plant);
-  const leafA = std(0x2e5b3b, 0.55);
-  const leafB = std(0x46804f, 0.55);
+  const ceramic = std(0xe8e2d6, 0.85);
+  put(
+    new THREE.Mesh(
+      new THREE.LatheGeometry(
+        [
+          [0, 0],
+          [0.5, 0],
+          [0.56, 0.06],
+          [0.68, 1.1],
+          [0.72, 1.22],
+          [0.66, 1.24],
+          [0.62, 1.16],
+          [0, 1.16],
+        ].map(([x, y]) => new THREE.Vector2(x, y)),
+        48
+      ),
+      ceramic
+    ),
+    0,
+    0,
+    0,
+    plant
+  );
+  put(cylinder(0.62, 0.62, 0.04, std(0x33261b, 1)), 0, 1.13, 0, plant);
   const rand = seeded(3);
-  for (let i = 0; i < 11; i++) {
-    const h = 2.2 + rand() * 2.2;
+  for (let i = 0; i < 7; i++) {
+    const a = rand() * Math.PI * 2;
+    const r = 0.25 + rand() * 0.3;
+    const stone = new THREE.Mesh(
+      new THREE.SphereGeometry(0.05 + rand() * 0.04, 10, 8),
+      std(0xb9b2a6, 0.8)
+    );
+    stone.scale.y = 0.6;
+    put(stone, Math.cos(a) * r, 1.16, Math.sin(a) * r, plant);
+  }
+  // Sansevieria blades: dark green with pale cross-bands and a gold edge
+  const blade = canvasTexture(128, 512, c => {
+    c.fillStyle = "#264f30";
+    c.fillRect(0, 0, 128, 512);
+    for (let y = 8; y < 512; y += 19) {
+      c.strokeStyle = `rgba(165,200,140,${0.18 + rand() * 0.22})`;
+      c.lineWidth = 3 + rand() * 4;
+      c.beginPath();
+      for (let x = 0; x <= 128; x += 16)
+        c.lineTo(x, y + ((x / 16) % 2 ? 6 : -6));
+      c.stroke();
+    }
+    c.fillStyle = "#c8c36a";
+    c.fillRect(0, 0, 7, 512);
+    c.fillRect(121, 0, 7, 512);
+  }).texture;
+  const leafMat = new THREE.MeshStandardMaterial({
+    map: blade,
+    roughness: 0.45,
+  });
+  const leafGeometry = (w: number, h: number, bend: number) => {
+    const outline = new THREE.Shape()
+      .moveTo(-w / 2, 0)
+      .quadraticCurveTo(-w * 0.64, h * 0.5, -w * 0.07, h * 0.95)
+      .lineTo(0, h)
+      .lineTo(w * 0.07, h * 0.95)
+      .quadraticCurveTo(w * 0.64, h * 0.5, w / 2, 0)
+      .closePath();
+    const g = new THREE.ExtrudeGeometry(outline, {
+      depth: 0.025,
+      bevelEnabled: true,
+      bevelThickness: 0.008,
+      bevelSize: 0.008,
+      bevelSegments: 1,
+      curveSegments: 14,
+    });
+    const pos = g.attributes.position;
+    const uv = g.attributes.uv;
+    for (let k = 0; k < pos.count; k++) {
+      const x = pos.getX(k);
+      const y = pos.getY(k);
+      uv.setXY(k, x / w + 0.5, y / h);
+      // lean the blade outward, more toward the tip
+      pos.setZ(k, pos.getZ(k) + bend * h * (y / h) ** 2);
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  for (let i = 0; i < 10; i++) {
+    const h = 2.0 + rand() * 1.8;
+    const w = 0.34 + rand() * 0.16;
     const leaf = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.02, 0.2, h, 6, 1),
-      i % 3 ? leafA : leafB
+      leafGeometry(w, h, 0.08 + rand() * 0.12),
+      leafMat
     );
-    leaf.scale.z = 0.35;
-    const a = (i / 11) * Math.PI * 2 + rand();
-    const r = 0.15 + rand() * 0.35;
-    leaf.position.set(Math.cos(a) * r, 1.4 + h / 2, Math.sin(a) * r);
-    leaf.rotation.set(
-      Math.sin(a) * 0.22,
-      rand() * Math.PI,
-      -Math.cos(a) * 0.22
-    );
+    const a = (i / 10) * Math.PI * 2 + rand() * 0.5;
+    const r = 0.06 + rand() * 0.2;
+    leaf.position.set(Math.sin(a) * r, 1.12, Math.cos(a) * r);
+    leaf.rotation.set(0.06 + rand() * 0.12, a, (rand() - 0.5) * 0.12, "YXZ");
     plant.add(leaf);
   }
 
