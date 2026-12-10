@@ -82,6 +82,40 @@ button {
 .desk[data-view="desktop"] .desk-tablet * {
   cursor: zoom-in !important;
 }
+/* the live screens sit under glass: a soft sheen from the window on the
+   left, and a faint inner edge where the panel meets the bezel */
+.desk-screen,
+.desk-tablet {
+  position: relative;
+}
+.desk-screen::after,
+.desk-tablet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none !important;
+  background: linear-gradient(
+      112deg,
+      rgba(255, 255, 255, 0.075) 0%,
+      rgba(255, 255, 255, 0.03) 34%,
+      rgba(255, 255, 255, 0) 35%,
+      rgba(255, 255, 255, 0) 100%
+    ),
+    radial-gradient(
+      120% 90% at 10% 0%,
+      rgba(255, 236, 210, 0.06),
+      rgba(255, 236, 210, 0) 60%
+    );
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35),
+    inset 0 0 24px rgba(0, 0, 0, 0.22);
+  transition: opacity 0.4s;
+}
+/* up close, nothing should sit between the reader and the text */
+.desk[data-view="desktop"] .desk-screen::after,
+.desk[data-view="tablet"] .desk-tablet::after {
+  opacity: 0.35;
+}
 .term-host,
 .profile-host {
   height: 100%;

@@ -11,7 +11,10 @@ import {
 import { createScanner } from "./scanner";
 import { createLab } from "./lab";
 import { createTablet, TABLET_PX, TABLET_TILT } from "./tablet";
+import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
+import { aluminium, createCamera, satin } from "./look";
 
+const WALL_BACK = -4.6;
 export const SCREEN = { width: 1040, height: 624 };
 const PX = 0.01; // world units per screen pixel
 const SW = SCREEN.width * PX;
@@ -118,8 +121,9 @@ export const createDesk = (
   const { onKey, onPick } = handlers;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  // AgX rolls highlights off like film instead of clipping them to flat colour
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMappingExposure = 1.25;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.className = "desk-gl";
@@ -135,18 +139,26 @@ export const createDesk = (
   const pmrem = new THREE.PMREMGenerator(renderer);
   const env = pmrem.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = env.texture;
-  scene.environmentIntensity = 0.75;
-  scene.add(new THREE.HemisphereLight(0xfffaf0, 0xd9d2c6, 0.55));
-  // daylight from the window on the left
-  const sun = new THREE.DirectionalLight(0xfff4e2, 1.9);
-  sun.position.set(-14, 17, 12);
+  scene.environmentIntensity = 0.38;
+  // the studio's bright panels come from the left, where the window is
+  scene.environmentRotation.set(0, -0.9, 0);
+  scene.add(new THREE.HemisphereLight(0xdfe8f5, 0xc9b9a2, 0.16));
+  // a ceiling light: a broad pool on the wall that falls away to the edges
+  const ceiling = new THREE.SpotLight(0xfff3e4, 260, 60, 0.75, 1, 1.6);
+  ceiling.position.set(-2, 22, 9);
+  ceiling.target.position.set(0, 4, WALL_BACK);
+  scene.add(ceiling, ceiling.target);
+  // the key: low, warm afternoon light from a window off to the front left,
+  // throwing long shadows across the bench
+  const sun = new THREE.DirectionalLight(0xffe6c8, 1.9);
+  sun.position.set(-20, 13, 15);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, {
-    left: -19,
-    right: 19,
-    top: 14,
-    bottom: -10,
+    left: -22,
+    right: 22,
+    top: 16,
+    bottom: -12,
     near: 1,
     far: 60,
   });
@@ -154,29 +166,33 @@ export const createDesk = (
   sun.shadow.normalBias = 0.03;
   sun.shadow.radius = 4;
   scene.add(sun);
+  // and the same sun through the window behind: a warm strip on the bench
+  // past the tablet, and a rim on everything it grazes
+  const low = new THREE.DirectionalLight(0xffcf96, 2.6);
+  low.position.set(-19.8, 17.85, -17.8);
+  low.target.position.set(-6, 0, 2);
+  low.castShadow = true;
+  low.shadow.mapSize.set(2048, 2048);
+  Object.assign(low.shadow.camera, {
+    left: -16,
+    right: 16,
+    top: 16,
+    bottom: -16,
+    near: 1,
+    far: 70,
+  });
+  low.shadow.bias = -0.0003;
+  low.shadow.normalBias = 0.03;
+  low.shadow.radius = 3;
+  scene.add(low, low.target);
 
   scene.add(createLab().group);
 
-  const alu = new THREE.MeshStandardMaterial({
-    color: 0xc9ced6,
-    metalness: 0.85,
-    roughness: 0.32,
-  });
-  const graphite = new THREE.MeshStandardMaterial({
-    color: 0x20242b,
-    metalness: 0.55,
-    roughness: 0.42,
-  });
-  const capMat = new THREE.MeshStandardMaterial({
-    color: 0x2c313a,
-    metalness: 0.1,
-    roughness: 0.55,
-  });
-  const modMat = new THREE.MeshStandardMaterial({
-    color: 0x484f5b,
-    metalness: 0.1,
-    roughness: 0.55,
-  });
+  const alu = aluminium();
+  const graphite = satin(0x1c1f25, 0.48, 0.6);
+  // PBT caps: dry, slightly textured plastic
+  const capMat = satin(0x1d2026, 0.8, 0, 12);
+  const modMat = satin(0x363b44, 0.8, 0, 12);
   const devices = new THREE.Group();
   scene.add(devices);
 
@@ -199,6 +215,12 @@ export const createDesk = (
   object.scale.setScalar(PX);
   object.position.set(0, SCREEN_Y, 0.001);
   cssScene.add(object);
+  // the lit screen spills a cool glow onto the keyboard and the bench
+  RectAreaLightUniformsLib.init();
+  const glow = new THREE.RectAreaLight(0xbcd2ff, 0.55, SW, SH);
+  glow.position.set(0, SCREEN_Y, 0.05);
+  glow.lookAt(0, SCREEN_Y - 2, 6);
+  scene.add(glow);
 
   /* ---- tablet on its stand, left of the display ---- */
   const tablet = createTablet();
@@ -263,7 +285,13 @@ export const createDesk = (
         });
         const face = new THREE.Mesh(
           new THREE.PlaneGeometry(w * U - 0.12, U - 0.12),
-          new THREE.MeshBasicMaterial({ map: text, transparent: true })
+          // printed legends take the room's light, like the caps do
+          new THREE.MeshStandardMaterial({
+            map: text,
+            transparent: true,
+            roughness: 0.8,
+            depthWrite: false,
+          })
         );
         face.rotation.x = -Math.PI / 2;
         face.position.y = 0.102;
@@ -279,14 +307,35 @@ export const createDesk = (
 
   /* ---- mouse ---- */
   const mouse = new THREE.Group();
-  const shell = new THREE.Mesh(
-    new THREE.SphereGeometry(0.62, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2),
-    graphite
+  // a low, egg-shaped shell, highest toward the back where the palm sits,
+  // with the two buttons split by a seam
+  const shellGeometry = new THREE.SphereGeometry(
+    0.62,
+    64,
+    32,
+    0,
+    Math.PI * 2,
+    0,
+    Math.PI / 2
   );
+  const p = shellGeometry.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const z = p.getZ(i) / 0.62; // -1 front .. 1 back
+    p.setY(i, p.getY(i) * (0.82 + 0.18 * z));
+    p.setX(i, p.getX(i) * (0.92 + 0.08 * z));
+  }
+  shellGeometry.computeVertexNormals();
+  const shell = new THREE.Mesh(shellGeometry, satin(0x1a1d22, 0.38, 0.2, 6));
   shell.scale.set(0.82, 0.62, 1.3);
-  const wheel = box(0.09, 0.09, 0.3, 0.04, alu);
-  wheel.position.set(0, 0.37, -0.36);
-  mouse.add(shell, wheel);
+  const seam = new THREE.Mesh(
+    new THREE.BoxGeometry(0.012, 0.03, 0.42),
+    new THREE.MeshBasicMaterial({ color: 0x050607 })
+  );
+  seam.position.set(0, 0.335, -0.5);
+  seam.rotation.x = -0.32;
+  const wheel = box(0.09, 0.09, 0.22, 0.04, satin(0x55595f, 0.7, 0, 8));
+  wheel.position.set(0, 0.36, -0.38);
+  mouse.add(shell, seam, wheel);
   mouse.position.set(4.7, 0.04, 2.5);
   devices.add(mouse);
 
@@ -356,6 +405,11 @@ export const createDesk = (
   };
   let overScreen = false;
 
+  const rich =
+    !window.matchMedia("(pointer: coarse)").matches &&
+    (navigator.hardwareConcurrency ?? 4) >= 4;
+  const lens = createCamera(renderer, scene, camera, rich);
+
   const fit = (w: number, h: number) => {
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     return Math.max(h / 2 / t, w / 2 / (t * camera.aspect));
@@ -367,6 +421,7 @@ export const createDesk = (
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height);
+    lens.setSize(width, height);
     css.setSize(width, height);
   };
   const observer = new ResizeObserver(resize);
@@ -566,7 +621,7 @@ export const createDesk = (
     mouse.position.x = 4.7 + calm.x * 0.22;
     mouse.position.z = 2.5 + calm.y * 0.18;
 
-    renderer.render(scene, camera);
+    lens.render(dt);
     css.render(cssScene, camera);
   };
   frame(); // attaches the screens to the page straight away
@@ -607,6 +662,7 @@ export const createDesk = (
           });
         }
       });
+      lens.dispose();
       env.dispose();
       pmrem.dispose();
       renderer.dispose();

@@ -2,6 +2,7 @@
 // the stage under the objective in a serpentine path, and the small display
 // builds up the image tile by tile.
 import * as THREE from "three";
+import { aluminium, glazed } from "./look";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { slideId, slideImage, slides } from "../../data/slides";
 
@@ -60,21 +61,14 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 export const createScanner = (still: boolean): Scanner => {
   const group = new THREE.Group();
 
-  const shell = new THREE.MeshStandardMaterial({
-    color: 0xe9ebee,
-    metalness: 0.15,
-    roughness: 0.38,
-  });
+  // powder-coated instrument casing
+  const shell = glazed(0xe6e8eb, 0.42);
   const dark = new THREE.MeshStandardMaterial({
     color: 0x1c2026,
     metalness: 0.5,
     roughness: 0.4,
   });
-  const steel = new THREE.MeshStandardMaterial({
-    color: 0xb9c0c9,
-    metalness: 0.9,
-    roughness: 0.25,
-  });
+  const steel = aluminium(0xb9c0c9, 0.26);
   const brass = new THREE.MeshStandardMaterial({
     color: 0xb99a5b,
     metalness: 0.85,

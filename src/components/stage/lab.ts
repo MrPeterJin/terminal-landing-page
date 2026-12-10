@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { projects } from "../../data/profile";
+import { aluminium, glazed, grit, satin, smudge } from "./look";
 
 export const WALL_Z = -4.6;
 export const BENCH_FRONT = 4.7;
@@ -81,14 +82,22 @@ export const createLab = () => {
   }).texture;
   grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
   grain.repeat.set(4, 1);
-  const benchTop = new THREE.MeshStandardMaterial({
+  // oiled oak: the grain is felt in the bump, and the oil wears unevenly
+  const benchRough = smudge(3);
+  benchRough.repeat.set(12, 3);
+  const benchTop = new THREE.MeshPhysicalMaterial({
     map: grain,
-    roughness: 0.55,
+    bumpMap: grain,
+    bumpScale: 1.6,
+    roughness: 0.62,
+    roughnessMap: benchRough,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.32,
   });
-  const cabinet = std(0x9fb0ac, 0.75);
-  const white = std(0xf6f5f1, 0.45);
-  const alu = std(0xc4c9cf, 0.3, 0.85);
-  const dark = std(0x2a2e35, 0.5, 0.3);
+  const cabinet = satin(0x9fb0ac, 0.7, 0, 20);
+  const white = satin(0xf2f1ec, 0.55, 0, 6);
+  const alu = aluminium(0xc4c9cf, 0.32);
+  const dark = satin(0x2a2e35, 0.5, 0.3);
 
   /* ---- bench and cabinets ---- */
   const depth = BENCH_FRONT - WALL_Z;
@@ -140,9 +149,12 @@ export const createLab = () => {
   }).texture;
   plaster.wrapS = plaster.wrapT = THREE.RepeatWrapping;
   plaster.repeat.set(1 / 4, 1 / 4); // shape UVs are in world units
+  const wallBump = grit(1 / 3);
   const wall = new THREE.MeshStandardMaterial({
     map: plaster,
     roughness: 0.95,
+    bumpMap: wallBump,
+    bumpScale: 0.6,
   });
   const outline = new THREE.Shape()
     .moveTo(-45, -1)
@@ -241,7 +253,7 @@ export const createLab = () => {
   bar(0.14, WH, WW / 2 - 0.07, 0);
   bar(0.09, WH, -WW / 6, 0);
   bar(0.09, WH, WW / 6, 0);
-  put(
+  const pane = put(
     new THREE.Mesh(
       new THREE.PlaneGeometry(WW, WH),
       new THREE.MeshStandardMaterial({
@@ -257,6 +269,7 @@ export const createLab = () => {
     WY,
     FZ - 0.02
   );
+  pane.userData.clear = true; // the sun comes through it
   // a deep sill
   put(
     box(WW + 0.9, 0.14, 0.75, 0.04, white),
@@ -631,7 +644,7 @@ export const createLab = () => {
   /* ---- snake plant under the window ---- */
   const plant = new THREE.Group();
   put(plant, -13.1, 0, -2.9);
-  const ceramic = std(0xe8e2d6, 0.85);
+  const ceramic = glazed(0xe8e2d6, 0.55);
   put(
     new THREE.Mesh(
       new THREE.LatheGeometry(
@@ -743,11 +756,12 @@ export const createLab = () => {
 
   const mug = new THREE.Group();
   put(mug, -6.05, 0, 3.35);
-  put(cylinder(0.44, 0.42, 1.0, std(0xf5f2ec, 0.3)), 0, 0.5, 0, mug);
+  const china = glazed(0xf5f2ec, 0.35);
+  put(cylinder(0.44, 0.42, 1.0, china), 0, 0.5, 0, mug);
   put(cylinder(0.39, 0.39, 0.02, std(0x3b2618, 0.3)), 0, 0.93, 0, mug);
   const handle = new THREE.Mesh(
     new THREE.TorusGeometry(0.25, 0.065, 12, 24, Math.PI),
-    std(0xf5f2ec, 0.3)
+    china
   );
   handle.rotation.z = -Math.PI / 2;
   put(handle, 0.44, 0.5, 0, mug);
@@ -760,7 +774,7 @@ export const createLab = () => {
       o instanceof THREE.Mesh &&
       !(o.material instanceof THREE.MeshBasicMaterial)
     ) {
-      o.castShadow = true;
+      o.castShadow = !o.userData.clear;
       o.receiveShadow = true;
     }
   });

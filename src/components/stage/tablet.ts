@@ -1,6 +1,7 @@
 // A tablet leaning on an aluminium stand (original design). Like the monitor,
 // its screen is real DOM placed in 3D, so the profile app on it stays live.
 import * as THREE from "three";
+import { aluminium, satin } from "./look";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 export const TABLET = { width: 1040, height: 720 };
@@ -18,16 +19,8 @@ const box = (w: number, h: number, d: number, r: number, mat: THREE.Material) =>
 
 export const createTablet = () => {
   const group = new THREE.Group();
-  const alu = new THREE.MeshStandardMaterial({
-    color: 0xc9ced6,
-    metalness: 0.85,
-    roughness: 0.3,
-  });
-  const shell = new THREE.MeshStandardMaterial({
-    color: 0x2b2f36,
-    metalness: 0.6,
-    roughness: 0.35,
-  });
+  const alu = aluminium(0xc9ced6, 0.3);
+  const shell = satin(0x2b2f36, 0.42, 0.6);
   const glass = new THREE.MeshBasicMaterial({ color: 0x0b0d10 });
 
   // base and front lip of the stand
